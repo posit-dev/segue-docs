@@ -1,9 +1,34 @@
 project:
   type: website
   output-dir: _site
+  post-render: _post-render.R
   render:
     - "*.qmd"
     - "!README.md"
+
+pkgsite:
+  reference:
+    dir: reference
+    template: _pkgsite/_reference.qmd
+    index:
+      file: index.qmd
+      template: _pkgsite/_index.qmd
+      contents:
+        - section: Hypothesis tests
+          contents:
+            - bin_prop_test.qmd
+        - section: Rounding and formatting
+          contents:
+            - sas_round.qmd
+            - sas_format.qmd
+        - section: Translating between R and SAS
+          contents:
+            - translate.qmd
+            - sas_proc.qmd
+        - section: Helpers
+          contents:
+            - tidy.segue_object.qmd
+            - convert_alternative.qmd
 
 execute:
   freeze: auto
@@ -28,6 +53,8 @@ website:
     left:
       - text: "Comparisons"
         href: comparisons/index.qmd
+      - text: "Reference"
+        href: reference/index.qmd
       - text: "Methodology"
         href: methodology.qmd
     right:
@@ -49,6 +76,35 @@ website:
           contents:
             - comparisons/binomial-score-test.qmd
             - comparisons/binomial-exact-test.qmd
+
+    - id: reference
+      title: "Reference"
+      style: floating
+      contents:
+        - text: "All functions"
+          href: reference/index.qmd
+        - section: "Hypothesis tests"
+          contents:
+            - text: "bin_prop_test()"
+              href: reference/bin_prop_test.qmd
+        - section: "Rounding and formatting"
+          contents:
+            - text: "sas_round()"
+              href: reference/sas_round.qmd
+            - text: "sas_format()"
+              href: reference/sas_format.qmd
+        - section: "Translating between R and SAS"
+          contents:
+            - text: "translate()"
+              href: reference/translate.qmd
+            - text: "sas_proc()"
+              href: reference/sas_proc.qmd
+        - section: "Helpers"
+          contents:
+            - text: "tidy()"
+              href: reference/tidy.segue_object.qmd
+            - text: "convert_alternative()"
+              href: reference/convert_alternative.qmd
 
   page-footer:
     left: "segue helps SAS users write their analyses in R."

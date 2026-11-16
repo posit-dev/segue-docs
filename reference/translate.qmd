@@ -1,0 +1,50 @@
+---
+title: "Show Code in R and SAS for an Analysis"
+---
+
+```{r}
+#| include: false
+library(segue)
+```
+
+[Source: `R/translate.R`](https://github.com/posit-dev/segue/blob/main/R/translate.R){.ref-source}
+
+## Description
+Show Code in R and SAS for an Analysis
+
+
+## Usage
+```r
+translate(x, ...)
+
+## Default S3 method:
+translate(x, ...)
+
+## S3 method for class 'segue_object'
+translate(x, ...)
+```
+
+## Arguments
+|Arguments|Description|
+|---|---|
+| x | An object |
+| ... | Not currently used |
+
+
+
+## Value
+`x` invisibly.
+
+
+## Examples
+```{r}
+if (rlang::is_installed("modeldata")) withAutoprint({ # examplesIf
+cog_ability <- modeldata::ad_data$Class
+str(cog_ability)
+test_res <- bin_prop_test(cog_ability)
+translate(test_res)
+}) # examplesIf
+```
+
+
+

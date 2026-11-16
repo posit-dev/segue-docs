@@ -1,0 +1,9 @@
+---
+title: "Reference"
+subtitle: "Every exported function in segue, with its arguments, details and examples."
+toc: false
+---
+
+::: {.reference-index}
+{{{{notitle.reference}}}}
+:::

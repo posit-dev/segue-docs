@@ -1,0 +1,17 @@
+{
+  "hash": "d6c39db477a6846971c9584bbc51aab1",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Show Code in R and SAS for an Analysis\"\n---\n\n\n\n[Source: `R/translate.R`](https://github.com/posit-dev/segue/blob/main/R/translate.R){.ref-source}\n\n## Description\nShow Code in R and SAS for an Analysis\n\n\n## Usage\n```r\ntranslate(x, ...)\n\n## Default S3 method:\ntranslate(x, ...)\n\n## S3 method for class 'segue_object'\ntranslate(x, ...)\n```\n\n## Arguments\n|Arguments|Description|\n|---|---|\n| x | An object |\n| ... | Not currently used |\n\n\n\n## Value\n`x` invisibly.\n\n\n## Examples\n\n::: {.cell}\n\n```{.r .cell-code}\nif (rlang::is_installed(\"modeldata\")) withAutoprint({ # examplesIf\ncog_ability <- modeldata::ad_data$Class\nstr(cog_ability)\ntest_res <- bin_prop_test(cog_ability)\ntranslate(test_res)\n}) # examplesIf\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\n> cog_ability <- modeldata::ad_data$Class\n> str(cog_ability)\n Factor w/ 2 levels \"Impaired\",\"Control\": 2 2 2 2 2 1 2 2 2 1 ...\n> test_res <- bin_prop_test(cog_ability)\n> translate(test_res)\n```\n\n\n:::\n\n::: {.cell-output .cell-output-stdout}\n\n```\nstats::binom.test(x = 91L, n = 333L, alternative = \"two.sided\", \n    p = 0.5)\n```\n\n\n:::\n:::\n\n\n\n\n",
+    "supporting": [
+      "translate_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

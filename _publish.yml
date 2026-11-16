@@ -1,0 +1,4 @@
+- source: project
+  connect:
+    - id: f803e574-8a39-4424-b40f-8f8d08bb2062
+      url: https://connect.posit.it/content/f803e574-8a39-4424-b40f-8f8d08bb2062/

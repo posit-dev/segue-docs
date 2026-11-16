@@ -185,6 +185,17 @@ p code:not(.sourceCode), li code:not(.sourceCode), td code:not(.sourceCode) {
   color: $ink-soft;
 }
 
+// Function names that downlit links to their documentation
+pre code a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted currentColor;
+
+  &:hover { color: $r; border-bottom-style: solid; }
+}
+
+code a { text-decoration: none; }
+
 .code-copy-button { opacity: 0.6; }
 .code-copy-button:hover { opacity: 1; }
 
@@ -561,6 +572,50 @@ tr.is-segue td { font-weight: 600; color: $r; }
     grid-template-columns: minmax(0, 1fr);
     gap: 0.7rem;
     .agree { text-align: left; }
+  }
+}
+
+// Reference pages (written by pkgsite) ----------------------------------------
+
+.ref-source {
+  display: inline-block;
+  font-size: 0.85rem;
+  color: $ink-faint;
+  margin-bottom: 0.5rem;
+
+  code { background: none; padding: 0; color: inherit; }
+  &:hover { color: $r; }
+}
+
+.reference-index {
+  h3 {
+    font-size: 1.15rem;
+    margin: 2.4rem 0 0.4rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid $ink;
+  }
+
+  h3:first-child { margin-top: 0.5rem; }
+
+  p {
+    margin: 0;
+  }
+
+  p:has(> a) {
+    padding-top: 0.9rem;
+    font-family: $font-family-monospace;
+    font-size: 0.92rem;
+    font-weight: 500;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+  }
+
+  p:has(> .ref-desc) {
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid $rule;
+    color: $ink-soft;
+    font-size: 0.95rem;
   }
 }
 

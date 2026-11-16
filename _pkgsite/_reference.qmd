@@ -1,0 +1,34 @@
+---
+title: "{{{{notitle.title}}}}"
+---
+
+```{r}
+#| include: false
+library(segue)
+```
+
+[Source: `{{{{notitle.source}}}}`](https://github.com/posit-dev/segue/blob/main/{{{{notitle.source}}}}){.ref-source}
+
+{{{{title.description}}}}
+
+{{{{title.format}}}}
+
+{{{{title.usage}}}}
+
+{{{{title.arguments}}}}
+
+{{{{title.details}}}}
+
+{{{{title.section}}}}
+
+{{{{title.value}}}}
+
+{{{{title.note}}}}
+
+{{{{title.examples}}}}
+
+{{{{title.seealso}}}}
+
+{{{{title.author}}}}
+
+{{{{title.references}}}}
