@@ -140,6 +140,16 @@ h3 { margin-top: 1.8rem; }
 
 .sidebar-navigation .sidebar-link.active .menu-text { color: $r; font-weight: 600; }
 
+// Give the left menu room to breathe: more space between items, and more
+// before each section heading than after it.
+.sidebar-navigation {
+  .sidebar-item { margin-bottom: 0; }
+  .sidebar-item-container { padding: 0.11rem 0; line-height: 1.35; }
+  .sidebar-item-section { margin-top: 0.36rem; }
+  .sidebar-item-section > .sidebar-item-container { padding-bottom: 0.14rem; }
+  .sidebar-section { padding-left: 0.6rem; }
+}
+
 #TOC, #quarto-margin-sidebar {
   font-size: 0.88rem;
   .toc-actions, h2 { font-family: $font-family-sans-serif; }
