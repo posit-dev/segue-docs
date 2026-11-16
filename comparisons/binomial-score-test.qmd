@@ -1,0 +1,137 @@
+---
+title: "Test a proportion: score test"
+subtitle: "The default `PROC FREQ` binomial test, written in R with `bin_prop_test()`."
+description: "Test whether a response rate equals a set value with the asymptotic score test that `PROC FREQ` runs by default."
+categories: [Binomial proportion, PROC FREQ]
+sas: "PROC FREQ; TABLES y / BINOMIAL;"
+r: "bin_prop_test(y, method = \"score\")"
+agreement: "1.2e-15"
+agreement-label: "largest p-value difference in 7,644 tests"
+order: 2
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("../R/setup.R")
+library(dplyr)
+library(segue)
+
+score <- readRDS("../data/binomial-score.rds")
+```
+
+::: {.glance}
+::: {.sas-v}
+[SAS]{.k}
+[`PROC FREQ` with `BINOMIAL`]{.v}
+:::
+::: {.r-v}
+[R]{.k}
+[`segue::bin_prop_test(method = "score")`]{.v}
+:::
+::: {.agree-v}
+[Agreement with SAS]{.k}
+[p-values within `r format(signif(max(abs(score$tol_abs)), 2))`]{.v}
+:::
+:::
+
+Suppose 12 of 40 patients respond to a treatment, and you want to test whether the response rate is 25%. In SAS, the `BINOMIAL` option of `PROC FREQ` runs an asymptotic test. It uses the variance under the null hypothesis, which makes it a *score test*. In R, `bin_prop_test()` with `method = "score"` gives the same p-values.
+
+## The analysis
+
+::: {.translation}
+::: {.pane .sas what="PROC FREQ"}
+```sas
+data trial;
+  input response $ count;
+datalines;
+yes 12
+no  28
+;
+run;
+
+proc freq data=trial;
+  tables response
+    / binomial(p=0.25 level="yes");
+  weight count;
+run;
+```
+:::
+
+::: {.pane .r what="segue"}
+```{r}
+#| label: score
+library(segue)
+
+response <- factor(
+  rep(c("yes", "no"), c(12, 28)),
+  levels = c("yes", "no")
+)
+
+res <- bin_prop_test(
+  response,
+  method = "score",
+  null_value = 0.25
+)
+tidy(res)[c("estimate", "statistic", "p.value")]
+```
+:::
+:::
+
+How the arguments map:
+
+| SAS | `bin_prop_test()` | Notes |
+|---|---|---|
+| `tables response` | `y = response` | A factor with two levels. |
+| `level="yes"` | `event_level = "yes"` | The default is the first factor level. SAS uses the first level in sort order. |
+| `p=0.25` | `null_value = 0.25` | Both default to 0.5. |
+| `P2_BIN`, `PL_BIN`, `PR_BIN` | `alternative = "two_sided"`, `"lesser"`, `"greater"` | SAS reports all of them; R returns the one you ask for. |
+| `Z_BIN` | `statistic` | See the note below. |
+
+::: {.callout-note}
+## The test statistic
+
+SAS reports the Z statistic. `bin_prop_test()` calls `prop.test()`, which reports the chi-squared statistic, Z². The p-values are the same.
+:::
+
+## What R runs
+
+`translate()` shows the base R call that `bin_prop_test()` makes, next to a SAS template:
+
+```{r}
+#| label: translate
+#| message: true
+translate(res)
+```
+
+The R code is `prop.test()` with `correct = FALSE`. `prop.test()` applies a continuity correction by default, and `PROC FREQ` does not. If you call `prop.test()` yourself, remember to turn the correction off, or your p-values will be larger than SAS's.
+
+## How close are the results?
+
+The comparison ran `PROC FREQ` and `bin_prop_test()` on every combination of 1 to 50 events and 2 to 50 patients, with null values 0.01, 0.25 and 0.5, and with each alternative. SAS's p-values were read into R bit for bit from the `.sas7bdat` file.
+
+```{r}
+#| label: fig-score-diff
+#| fig-cap: "Difference between the R and SAS p-values for each test. Every difference is smaller than the rounding error of a double."
+#| echo: false
+alt_labels <- c(two.sided = "Two-sided", less = "Lower tail", greater = "Upper tail")
+
+score |>
+  mutate(
+    alternative = factor(alt_labels[alternative], levels = alt_labels),
+    null = paste0("p = ", p)
+  ) |>
+  ggplot(aes(sas, tol_abs)) +
+  geom_hline(yintercept = 0, color = segue_colors[["rule"]]) +
+  geom_point(aes(color = null), alpha = 0.35, size = 0.9, stroke = 0) +
+  facet_wrap(~alternative) +
+  scale_x_continuous(breaks = c(0, 0.5, 1)) +
+  scale_color_manual(values = c("#2F3E9E", "#127A68", "#B0451C")) +
+  scale_y_continuous(labels = \(x) format(x, scientific = TRUE)) +
+  guides(color = guide_legend(override.aes = list(size = 3, alpha = 1))) +
+  labs(x = "SAS p-value", y = "R minus SAS")
+```
+
+All `r comma(nrow(score))` p-values agree to within `r format(signif(max(abs(score$tol_abs)), 2))`. That is a difference in the 15th decimal place, which comes from the two programs doing the arithmetic in a different order.
+
+For one-sided tests, `PROC FREQ` reports only the tail on the same side as the observed proportion and leaves the other one missing. Those cases are left out of the plot. `bin_prop_test()` always returns the tail you ask for.

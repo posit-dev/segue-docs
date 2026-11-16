@@ -1,0 +1,20 @@
+---
+title: "Comparisons"
+subtitle: "Each page shows a SAS analysis, the same analysis in R, and how closely the results agree."
+toc: false
+listing:
+  id: all-comparisons
+  contents:
+    - "*.qmd"
+    - "!index.qmd"
+  template: _rows.ejs
+  sort: "order"
+  fields: [title, description, sas, r, agreement, agreement-label]
+  filter-ui: false
+  sort-ui: false
+---
+
+::: {#all-comparisons}
+:::
+
+The number on the right of each row comes from running the SAS code and the R code on the same inputs. [How we compare](../about.qmd) explains the method.

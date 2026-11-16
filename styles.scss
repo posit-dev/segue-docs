@@ -1,0 +1,577 @@
+/*-- scss:defaults --*/
+
+// Palette ---------------------------------------------------------------------
+// SAS is indigo, R is pine. The two only meet in the "segue" arc.
+$ink:        #18222F;
+$ink-soft:   #4A5563;
+$ink-faint:  #6B7785;
+$paper:      #FFFFFF;
+$mist:       #F3F5F7;
+$rule:       #DDE3E9;
+$sas:        #2F3E9E;
+$sas-tint:   #EEF0FA;
+$r:          #127A68;
+$r-tint:     #E8F4F1;
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+$body-bg:    $paper;
+$body-color: $ink;
+$link-color: $r;
+$primary:    $r;
+
+$font-family-sans-serif: 'IBM Plex Sans', system-ui, sans-serif;
+$font-family-monospace:  'IBM Plex Mono', ui-monospace, monospace;
+$headings-font-family:   'Bricolage Grotesque', 'IBM Plex Sans', sans-serif;
+$headings-font-weight:   600;
+$headings-color:         $ink;
+$font-size-root:         17px;
+
+$h1-font-size: 2.6rem;
+$h2-font-size: 1.6rem;
+$h3-font-size: 1.2rem;
+
+$code-color: $ink;
+$code-bg:    $mist;
+
+$navbar-bg:  $paper;
+$navbar-fg:  $ink-soft;
+$navbar-hl:  $ink;
+
+$footer-bg:  $paper;
+$footer-fg:  $ink-faint;
+
+$border-radius: 6px;
+
+/*-- scss:rules --*/
+
+// Base ------------------------------------------------------------------------
+
+body {
+  font-feature-settings: "kern", "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+a { text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+:focus-visible {
+  outline: 2px solid $sas;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 48;
+}
+
+h2 {
+  margin-top: 2.6rem;
+  padding-top: 0;
+  border-bottom: none;
+}
+
+h3 { margin-top: 1.8rem; }
+
+#title-block-header {
+  margin-bottom: 2rem;
+
+  .title {
+    font-size: 2.6rem;
+    line-height: 1.1;
+    font-weight: 700;
+  }
+
+  .subtitle {
+    font-family: $font-family-sans-serif;
+    font-size: 1.15rem;
+    color: $ink-soft;
+    font-weight: 400;
+    margin-top: 0.6rem;
+    line-height: 1.5;
+  }
+
+  .quarto-categories { margin-top: 1rem; }
+}
+
+#title-block-header .description { display: none; }
+
+.quarto-title .quarto-categories .quarto-category {
+  border: 1px solid $rule;
+  border-radius: 999px;
+  color: $ink-soft;
+  font-size: 0.75rem;
+  padding: 0.15em 0.7em;
+  text-transform: none;
+  opacity: 1;
+}
+
+// Navbar ----------------------------------------------------------------------
+
+.navbar {
+  border-bottom: 1px solid $rule;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+
+  .navbar-brand {
+    font-family: $headings-font-family;
+    font-weight: 700;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    color: $ink;
+  }
+
+  .navbar-logo { max-height: 28px; margin-right: 0.15rem; }
+
+  .nav-link { font-size: 0.95rem; }
+  .nav-link.active { color: $ink; box-shadow: inset 0 -2px 0 $r; }
+}
+
+// Sidebar and TOC -------------------------------------------------------------
+
+.sidebar-navigation .sidebar-section .sidebar-item-text,
+.sidebar-navigation .sidebar-item-text { font-size: 0.92rem; }
+
+.sidebar-navigation .sidebar-item-section > .sidebar-item-container .sidebar-item-text {
+  font-weight: 600;
+  color: $ink;
+}
+
+.sidebar-navigation .sidebar-link.active .menu-text { color: $r; font-weight: 600; }
+
+#TOC, #quarto-margin-sidebar {
+  font-size: 0.88rem;
+  .toc-actions, h2 { font-family: $font-family-sans-serif; }
+}
+
+#toc-title {
+  font-family: $font-family-sans-serif;
+  font-size: 0.8rem;
+  color: $ink-faint;
+  font-weight: 500;
+}
+
+// Code ------------------------------------------------------------------------
+
+div.sourceCode {
+  background-color: $mist;
+  border: 1px solid $rule;
+  border-radius: $border-radius;
+  margin: 1.2rem 0;
+}
+
+div.sourceCode pre.sourceCode {
+  padding: 0.95rem 1.1rem;
+  margin: 0;
+}
+
+pre code, code.sourceCode { font-size: 0.84rem; line-height: 1.6; }
+
+p code:not(.sourceCode), li code:not(.sourceCode), td code:not(.sourceCode) {
+  background-color: $mist;
+  color: $ink;
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-size: 0.86em;
+}
+
+.cell-output pre {
+  background: $paper;
+  border-left: 3px solid $rule;
+  border-radius: 0;
+  padding: 0.6rem 1rem;
+  font-size: 0.82rem;
+  color: $ink-soft;
+}
+
+.code-copy-button { opacity: 0.6; }
+.code-copy-button:hover { opacity: 1; }
+
+// Language tags on code blocks: a small colored label sits on the top edge.
+div.sourceCode:has(> pre.sas),
+div.sourceCode:has(> pre.r),
+div.cell:has(> .cell-code pre.r) > .cell-code > div.sourceCode {
+  position: relative;
+}
+
+// The translation pane --------------------------------------------------------
+// SAS on the left, R on the right, joined by the segue arc.
+
+.translation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: stretch;
+  margin: 2rem 0 2.4rem;
+
+  .pane {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid $rule;
+    background: $paper;
+
+    > .pane-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.7rem 1rem 0.6rem;
+      border-bottom: 1px solid $rule;
+
+      .lang {
+        font-family: $headings-font-family;
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: -0.01em;
+      }
+
+      .what {
+        font-size: 0.82rem;
+        color: $ink-faint;
+        text-align: right;
+      }
+    }
+
+    div.sourceCode, .cell, .cell-code {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      flex: 1 1 auto;
+    }
+
+    div.sourceCode { height: 100%; }
+    .code-copy-outer-scaffold { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .cell { display: flex; flex-direction: column; }
+    .cell-output pre { margin: 0; border-left: none; border-top: 1px dashed $rule; }
+
+    > p { margin: 0; padding: 0.7rem 1rem; font-size: 0.9rem; color: $ink-soft; }
+
+    > .pane-foot {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid $rule;
+      background: $paper;
+
+      .label { font-family: $font-family-monospace; font-size: 0.8rem; color: $ink-faint; }
+      .result {
+        font-family: $font-family-monospace;
+        font-size: 1.15rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: $ink;
+      }
+    }
+  }
+
+  .pane.sas {
+    border-top: 3px solid $sas;
+    > .pane-head .lang { color: $sas; }
+    > .pane-head { background: $sas-tint; }
+  }
+
+  .pane.r {
+    border-top: 3px solid $r;
+    > .pane-head .lang { color: $r; }
+    > .pane-head { background: $r-tint; }
+  }
+
+  .arc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg { width: 44px; height: 44px; }
+  }
+}
+
+@media (max-width: 991.98px) {
+  .translation {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 56px auto;
+
+    .arc svg { transform: rotate(90deg); width: 40px; height: 40px; overflow: visible; }
+  }
+}
+
+// At-a-glance strip -----------------------------------------------------------
+
+.glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid $rule;
+  border-bottom: 1px solid $rule;
+  margin: 0 0 2rem;
+
+  > div {
+    padding: 0.9rem 1rem 0.9rem 0;
+    min-width: 0;
+
+    + div { padding-left: 1rem; border-left: 1px solid $rule; }
+  }
+
+  .k { display: block; font-size: 0.8rem; color: $ink-faint; margin-bottom: 0.2rem; }
+  .v { display: block; font-size: 0.95rem; color: $ink; line-height: 1.4; }
+  .v code { background: none; padding: 0; font-size: 0.9em; }
+  .sas-v code { color: $sas; }
+  .r-v code { color: $r; }
+}
+
+@media (max-width: 575.98px) {
+  .glance {
+    grid-template-columns: minmax(0, 1fr);
+    > div + div { padding-left: 0; border-left: none; border-top: 1px solid $rule; }
+  }
+}
+
+// Callouts: one quiet style for "watch out" notes -----------------------------
+
+.callout {
+  border-radius: 8px;
+  border: 1px solid $rule;
+  border-left-width: 4px !important;
+}
+
+.callout.callout-style-default .callout-header {
+  background: transparent;
+  font-family: $font-family-sans-serif;
+  font-weight: 600;
+}
+
+// Tables ----------------------------------------------------------------------
+
+.table, table {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+table thead th {
+  font-weight: 600;
+  color: $ink;
+  border-bottom: 2px solid $ink !important;
+  background: none;
+}
+
+table td, table th { padding: 0.5rem 0.75rem !important; }
+table tbody tr:hover { background: $mist; }
+
+td.num, th.num { text-align: right; }
+
+tr.is-segue td { font-weight: 600; color: $r; }
+
+// Home page -------------------------------------------------------------------
+
+.home {
+  #title-block-header { display: none; }
+
+  main.content {
+    max-width: 1140px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+}
+
+.hero {
+  padding: 3.5rem 0 1rem;
+
+  h1 {
+    font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+    line-height: 1.02;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    max-width: 14ch;
+    margin: 0 0 1.2rem;
+  }
+
+  .lede {
+    display: block;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: $ink-soft;
+    max-width: 38rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .actions { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+}
+
+.btn-go, .btn-quiet {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.98rem;
+
+  &:hover { text-decoration: none; }
+}
+
+.btn-go {
+  background: $ink;
+  color: $paper !important;
+  &:hover { background: $r; }
+}
+
+.btn-quiet {
+  color: $ink !important;
+  border: 1px solid $rule;
+  &:hover { border-color: $ink; }
+}
+
+.hero-translation {
+  margin-top: 3rem;
+  .translation { margin: 0; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); }
+  .arc svg { width: 56px; height: 56px; }
+  pre code, code.sourceCode { font-size: 0.95rem; }
+  .pane > .pane-foot .result { font-size: 1.35rem; }
+}
+
+@media (max-width: 991.98px) {
+  .hero-translation .translation { grid-template-columns: minmax(0, 1fr); }
+  .hero-translation .pane > .pane-foot .result { font-size: 1rem; }
+  .hero-translation pre code, .hero-translation code.sourceCode { font-size: 0.85rem; }
+}
+
+// The arc on the home page draws itself once, on load.
+.hero-translation .arc path.draw {
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: draw-arc 1.1s 0.35s ease-out forwards;
+}
+
+@keyframes draw-arc { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-translation .arc path.draw { animation: none; stroke-dashoffset: 0; }
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 4rem;
+  border-bottom: 2px solid $ink;
+  padding-bottom: 0.5rem;
+
+  h2 { margin: 0; }
+  a { font-weight: 600; font-size: 0.95rem; }
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 1.6rem 0 1rem;
+  counter-reset: step;
+
+  > div { counter-increment: step; }
+
+  > div::before {
+    content: counter(step);
+    display: block;
+    font-family: $headings-font-family;
+    font-weight: 700;
+    font-size: 2.2rem;
+    line-height: 1;
+    color: $ink-faint;
+    margin-bottom: 0.5rem;
+  }
+
+  h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+  p { margin: 0; color: $ink-soft; font-size: 0.95rem; }
+}
+
+@media (max-width: 767.98px) {
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .hero { padding-top: 1.5rem; }
+}
+
+// Comparison index: one row per translation -----------------------------------
+
+.comparison-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.comparison-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 7.5rem;
+  gap: 1.5rem;
+  align-items: start;
+  padding: 1.3rem 0;
+  border-bottom: 1px solid $rule;
+
+  &:hover { background: linear-gradient(90deg, $mist, transparent); }
+
+  .title {
+    font-family: $headings-font-family;
+    font-weight: 600;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    color: $ink;
+    display: block;
+
+    &::after { content: ""; position: absolute; inset: 0; }
+  }
+
+  position: relative;
+
+  .desc { color: $ink-soft; font-size: 0.93rem; margin: 0.35rem 0 0; }
+
+  .pair {
+    font-family: $font-family-monospace;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    display: grid;
+    gap: 0.3rem;
+
+    span { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); overflow-wrap: anywhere; }
+    .s { color: $sas; }
+    .s::before { content: "SAS"; font-family: $font-family-sans-serif; font-weight: 600; font-size: 0.7rem; color: $ink-faint; display: inline-block; width: 2.2rem; }
+    .r { color: $r; }
+    .r::before { content: "R"; font-family: $font-family-sans-serif; font-weight: 600; font-size: 0.7rem; color: $ink-faint; display: inline-block; width: 2.2rem; }
+  }
+
+  .agree {
+    text-align: right;
+
+    .n {
+      display: block;
+      font-family: $headings-font-family;
+      font-weight: 700;
+      font-size: 1.5rem;
+      line-height: 1.1;
+      color: $ink;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .l { display: block; font-size: 0.75rem; color: $ink-faint; line-height: 1.3; }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .comparison-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+    .agree { text-align: left; }
+  }
+}
+
+// Figures ---------------------------------------------------------------------
+
+.cell-output-display img { border-radius: 6px; }
+figure figcaption, .figure-caption { color: $ink-faint; font-size: 0.85rem; }
+
+// Footer ----------------------------------------------------------------------
+
+.nav-footer {
+  border-top: 1px solid $rule;
+  font-size: 0.85rem;
+}

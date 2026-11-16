@@ -1,0 +1,82 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "*.qmd"
+    - "!README.md"
+
+execute:
+  freeze: auto
+  echo: true
+  message: false
+  warning: false
+
+website:
+  title: "segue"
+  description: "SAS analyses, written in R with the segue package"
+  favicon: assets/mark.svg
+  site-url: https://posit-dev.github.io/segue-web
+  repo-url: https://github.com/posit-dev/segue
+  page-navigation: true
+  search:
+    location: navbar
+    type: overlay
+
+  navbar:
+    logo: assets/mark.svg
+    logo-alt: "segue"
+    left:
+      - text: "Comparisons"
+        href: comparisons/index.qmd
+      - text: "How we compare"
+        href: about.qmd
+    right:
+      - text: "segue on GitHub"
+        href: https://github.com/posit-dev/segue
+      - icon: github
+        href: https://github.com/posit-dev/segue
+        aria-label: segue on GitHub
+
+  sidebar:
+    - id: comparisons
+      title: "Comparisons"
+      style: floating
+      contents:
+        - text: "All comparisons"
+          href: comparisons/index.qmd
+        - section: "Numbers"
+          contents:
+            - comparisons/rounding.qmd
+        - section: "Binomial proportion"
+          contents:
+            - comparisons/binomial-score-test.qmd
+            - comparisons/binomial-exact-test.qmd
+
+  page-footer:
+    left: "segue helps SAS users write their analyses in R."
+    right: "Built with [Quarto](https://quarto.org)"
+
+format:
+  html:
+    theme:
+      light: [cosmo, styles.scss]
+    highlight-style: segue.theme
+    syntax-definitions:
+      - _syntax/sas.xml
+    filters:
+      - _filters/translation.lua
+    toc: true
+    toc-depth: 2
+    toc-title: "On this page"
+    code-copy: true
+    code-overflow: scroll
+    linestretch: 1.65
+    smooth-scroll: true
+    anchor-sections: true
+    grid:
+      body-width: 860px
+      margin-width: 240px
+      sidebar-width: 230px
+    fig-width: 7.5
+    fig-height: 4.2
+    fig-dpi: 160

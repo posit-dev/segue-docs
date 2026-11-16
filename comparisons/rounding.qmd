@@ -1,0 +1,282 @@
+---
+title: "Rounding numbers"
+subtitle: "SAS `ROUND()` and `w.d` formats, written in R with `sas_round()` and `sas_format()`."
+description: "Why `round()` in R gives different answers than `ROUND()` in SAS, and how to get the SAS results in R."
+categories: [Numbers, DATA step]
+sas: "ROUND(x, 0.01)  put x 8.2;"
+r: "sas_round(x, 2)  sas_format(x, 2)"
+agreement: "99.95%"
+agreement-label: "of 57,944 ROUND() results identical"
+order: 1
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("../R/setup.R")
+library(dplyr)
+library(segue)
+
+rounding <- readRDS("../data/rounding.rds")
+showcase <- readRDS("../data/rounding-showcase.rds")
+```
+
+::: {.glance}
+::: {.sas-v}
+[SAS]{.k}
+[`ROUND(x, unit)`, `w.d` formats]{.v}
+:::
+::: {.r-v}
+[R]{.k}
+[`segue::sas_round()`, `segue::sas_format()`]{.v}
+:::
+::: {.agree-v}
+[Agreement with SAS]{.k}
+[`r pct(rounding$funs_key |> filter(fun == "ROUND", r_method == "segue_sas_round") |> pull(pct_agree))` of `ROUND()` results, `r pct(rounding$fmt_agreement |> filter(decimalconv == "COMPATIBLE", r_method == "segue_sas_format") |> pull(pct_agree))` of `32.d` results]{.v}
+:::
+:::
+
+R's `round()` and SAS's `ROUND()` often give different answers. This is not a bug in either language. They follow different rules, and both work with numbers that the computer cannot store exactly. If you move a SAS program to R and use `round()`, some values in your tables can change in the last decimal place.
+
+segue has two functions that give the SAS results in R:
+
+- `sas_round()` works like the SAS `ROUND()` function.
+- `sas_format()` prints numbers like a SAS `w.d` format, such as `8.2`.
+
+## Round to a whole number
+
+::: {.translation}
+::: {.pane .sas what="DATA step"}
+```sas
+data halves;
+  input x;
+  whole = round(x);
+datalines;
+0.5
+1.5
+2.5
+-2.5
+;
+run;
+```
+:::
+
+::: {.pane .r what="segue"}
+```{r}
+#| label: halves
+library(segue)
+
+x <- c(0.5, 1.5, 2.5, -2.5)
+sas_round(x)
+```
+:::
+:::
+
+SAS rounds a value that is exactly halfway to the number farther from zero, so 2.5 becomes 3. R's `round()` follows the IEC 60559 standard, which rounds halves to the even number, so 2.5 becomes 2:
+
+```{r}
+#| label: halves-table
+#| echo: false
+sas_whole <-
+  showcase$cases |>
+  inner_join(showcase$round, by = "case_id") |>
+  filter(unit == "1", expr %in% c("0.5", "1.5", "2.5", "-2.5")) |>
+  arrange(match(expr, c("0.5", "1.5", "2.5", "-2.5")))
+
+tibble(
+  x = sas_whole$expr,
+  `SAS ROUND(x)` = sas_whole$result,
+  `sas_round(x)` = sas_round(sas_whole$x),
+  `round(x)` = round(sas_whole$x)
+) |>
+  show_table(align = "rrrr")
+```
+
+## Round to two decimal places
+
+::: {.translation}
+::: {.pane .sas what="DATA step"}
+```sas
+data cents;
+  input x;
+  cents = round(x, 0.01);
+datalines;
+1.005
+2.675
+99.995
+;
+run;
+```
+:::
+
+::: {.pane .r what="segue"}
+```{r}
+#| label: cents
+x <- c(1.005, 2.675, 99.995)
+sas_round(x, digits = 2)
+```
+:::
+:::
+
+Here the two languages differ for a second reason. The number 2.675 cannot be stored exactly as a binary double. The computer keeps the closest value it can, which is slightly less than 2.675:
+
+```{r}
+#| label: binary
+sprintf("%.20f", 2.675)
+```
+
+R's `round(2.675, 2)` rounds that stored value, so the answer is 2.67. SAS treats values that are very close to halfway as halfway. The SAS documentation calls this "fuzzing". So `ROUND(2.675, 0.01)` is 2.68, which is the answer you get when you round by hand.
+
+```{r}
+#| label: cents-table
+#| echo: false
+sas_cents <-
+  showcase$cases |>
+  inner_join(showcase$round, by = "case_id") |>
+  filter(unit == "0.01") |>
+  arrange(x)
+
+tibble(
+  x = sas_cents$expr,
+  `SAS ROUND(x, 0.01)` = sprintf("%.2f", sas_cents$result),
+  `sas_round(x, 2)` = sprintf("%.2f", sas_round(sas_cents$x, 2)),
+  `round(x, 2)` = sprintf("%.2f", round(sas_cents$x, 2))
+) |>
+  show_table(align = "rrrr")
+```
+
+`sas_round()` takes either `digits`, as `round()` does, or `unit`, as `ROUND()` does. Use `unit` for units that are not powers of ten:
+
+::: {.translation}
+::: {.pane .sas what="DATA step"}
+```sas
+quarter = round(x, 0.25);
+```
+:::
+
+::: {.pane .r what="segue"}
+```{r}
+#| label: quarter
+sas_round(2.675, unit = 0.25)
+```
+:::
+:::
+
+## Print numbers like a SAS format
+
+A SAS format such as `8.2` does **not** use `ROUND()`. It has its own rules, so segue has a separate function for it.
+
+::: {.translation}
+::: {.pane .sas what="PUT statement"}
+```sas
+data _null_;
+  input x;
+  put x 8.2;
+datalines;
+1.005
+2.675
+99.995
+-0.001
+;
+run;
+```
+:::
+
+::: {.pane .r what="segue"}
+```{r}
+#| label: format
+x <- c(1.005, 2.675, 99.995, -0.001)
+sas_format(x, digits = 2)
+```
+:::
+:::
+
+Three rules to keep in mind:
+
+- **Halfway values round up.** As with `ROUND()`, 2.675 prints as `2.68`. But formats use a much smaller tolerance than `ROUND()`, so `sas_format()` does not call `sas_round()`.
+- **Negative values keep their sign.** SAS prints `-0.001` as `-0.00`. `format(round(-0.001, 2), nsmall = 2)` gives `"0.00"`.
+- **At most 15 significant digits.** When a format needs more digits, SAS rounds to 15 significant digits and pads with zeros. `sas_format()` does the same.
+
+::: {.callout-note}
+## Check your `DECIMALCONV=` setting
+
+These rules hold for the default SAS system option `DECIMALCONV=COMPATIBLE`. With `DECIMALCONV=STDIEEE`, SAS formats the exact binary value, so 2.675 prints as `2.67`. `sas_format()` reproduces `COMPATIBLE` only.
+
+```{r}
+#| label: decimalconv
+#| echo: false
+showcase$cases |>
+  inner_join(showcase$format_8_2, by = "case_id") |>
+  mutate(out = trimws(out)) |>
+  tidyr::pivot_wider(names_from = decimalconv, values_from = out) |>
+  arrange(x) |>
+  transmute(
+    `sas_format(x, 2)` = trimws(sas_format(x, 2)),
+    x = expr,
+    `8.2 with COMPATIBLE` = COMPATIBLE,
+    `8.2 with STDIEEE` = STDIEEE
+  ) |>
+  relocate(`sas_format(x, 2)`, .after = last_col()) |>
+  show_table(align = "rrrr")
+```
+:::
+
+## How close are the results?
+
+The comparison ran SAS's `ROUND()` on about 23,000 test values with 59 rounding units, then ran each R option on the same doubles. The values were read into R bit for bit from the SAS data sets, so any difference comes from the rounding and not from the inputs. The test values include every value with one decimal place in [-100, 100], every value with three decimal places in [-3, 3], and values a few units in the last place away from halfway points.
+
+```{r}
+#| label: fig-round-agreement
+#| fig-cap: "Share of SAS `ROUND(x, unit)` results that each R option reproduces exactly."
+#| fig-height: 3.2
+#| echo: false
+labels <- c(
+  segue_sas_round = "segue::sas_round()",
+  janitor_half_up = "janitor::round_half_up()",
+  round_digits = "round(x, digits)",
+  half_up_div = "sign(x) * floor(abs(x) / u + 0.5) * u"
+)
+
+round_key <-
+  rounding$funs_key |>
+  filter(fun == "ROUND", r_method %in% names(labels)) |>
+  mutate(
+    method = factor(labels[r_method], levels = rev(labels)),
+    is_segue = r_method == "segue_sas_round"
+  )
+
+ggplot(round_key, aes(pct_agree, method, fill = is_segue)) +
+  geom_col(width = 0.62) +
+  geom_text(
+    aes(label = pct(pct_agree)),
+    hjust = 1.08,
+    color = "white",
+    size = 3.6,
+    fontface = "bold"
+  ) +
+  scale_fill_manual(values = c(`TRUE` = segue_colors[["r"]], `FALSE` = "#9AA5B1"), guide = "none") +
+  scale_x_continuous(limits = c(0, 100), expand = c(0, 0), labels = \(x) paste0(x, "%")) +
+  labs(x = "Results identical to SAS", y = NULL)
+```
+
+`sas_round()` gives the same double as SAS for every value with up to three decimal places. The few differences are values of 1e15 or more, or values divided by a tiny unit such as `1e-15`. Those numbers have more than 15 significant digits, and SAS is not exact there either: `ROUND(1000000000000000.5, 0.5)` is 1000000000000001, although that value is already a multiple of 0.5.
+
+For formats, `sas_format()` matches SAS's `32.d` output for `r pct(rounding$fmt_agreement |> filter(decimalconv == "COMPATIBLE", r_method == "segue_sas_format") |> pull(pct_agree))` of `r comma(rounding$fmt_agreement |> filter(decimalconv == "COMPATIBLE", r_method == "segue_sas_format") |> pull(n))` results. `sprintf()` matches `r pct(rounding$fmt_agreement |> filter(decimalconv == "COMPATIBLE", r_method == "sprintf") |> pull(pct_agree))`. The differences are values within a few units in the last place of a halfway point, and values shown with 15 or more digits, where SAS's own digits are not consistent.
+
+## Other SAS rounding functions
+
+segue does not have functions for these yet. The closest R functions are:
+
+| SAS | R | Notes |
+|---|---|---|
+| `ROUNDE(x, unit)` | none | Rounds halves to even, like `round()`, but with SAS's fuzzing. |
+| `ROUNDZ(x, unit)` | none | No fuzzing. `ROUNDZ(2.675, 0.01)` is still 2.68 because SAS divides by the unit first. |
+| `INT(x)` | `trunc(x)` | SAS treats values within 1e-12 of an integer as that integer. |
+| `FLOOR(x)`, `CEIL(x)` | `floor(x)`, `ceiling(x)` | Same fuzzing as `INT()`. `FLOOR(1 - 1e-12)` is 1. |
+| `INTZ`, `FLOORZ`, `CEILZ` | `trunc()`, `floor()`, `ceiling()` | No fuzzing. Identical except for subnormal numbers, which SAS treats as 0. |
+
+::: {.callout-tip}
+## Typing numbers in R tests
+
+R's parser can turn some decimal text into a slightly different double than SAS does. For example, `1e300` in R is a few units in the last place away from SAS's `1e300`. If you compare R and SAS results in a test, read the SAS values from a `.sas7bdat` file with `haven::read_sas()` instead of typing them.
+:::

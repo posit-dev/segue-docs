@@ -1,0 +1,90 @@
+---
+title: "segue"
+pagetitle: "segue: SAS analyses, written in R"
+toc: false
+body-classes: home
+page-layout: full
+listing:
+  id: home-comparisons
+  contents:
+    - "comparisons/*.qmd"
+    - "!comparisons/index.qmd"
+  template: comparisons/_rows.ejs
+  sort: "order"
+  fields: [title, description, sas, r, agreement, agreement-label]
+  filter-ui: false
+  sort-ui: false
+---
+
+::: {.hero}
+# Your SAS analyses, written in R.
+
+[Each page here takes a SAS step you already know, shows the R code that does the same job with the segue package, and reports how closely the results agree. Every comparison is checked by running both programs on thousands of inputs.]{.lede}
+
+::: {.actions}
+[Browse the comparisons](comparisons/index.qmd){.btn-go}
+[How we compare](about.qmd){.btn-quiet}
+:::
+
+::: {.hero-translation}
+::: {.translation}
+::: {.pane .sas what="PROC FREQ" result-label="XP2_BIN" result="0.56971121420377"}
+```sas
+proc freq data=trial;
+  tables response
+    / binomial(p=0.25 level="yes");
+  exact binomial;
+  weight count;
+run;
+```
+:::
+
+::: {.pane .r what="segue" result-label="p.value" result="0.56971121420377"}
+```r
+library(segue)
+
+bin_prop_test(
+  response,
+  method = "exact_sas",
+  null_value = 0.25
+)
+```
+:::
+:::
+:::
+:::
+
+::: {.section-head}
+## Comparisons
+
+[See all](comparisons/index.qmd)
+:::
+
+::: {#home-comparisons}
+:::
+
+::: {.section-head}
+## How each comparison is made
+
+[Read the details](about.qmd)
+:::
+
+::: {.steps}
+::: {.step}
+### Run SAS on many inputs
+
+A SAS program runs the analysis on a grid of inputs and edge cases, and saves the results as `.sas7bdat` files.
+:::
+
+::: {.step}
+### Run R on the same values
+
+R reads those files bit for bit with haven, so both programs start from identical numbers.
+:::
+
+::: {.step}
+### Compare every result
+
+Each page reports how many results are identical, the largest difference, and the reason for any gap.
+:::
+:::

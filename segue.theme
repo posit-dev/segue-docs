@@ -1,0 +1,225 @@
+{
+ "text-color": "#1F2933",
+ "background-color": "#F3F5F7",
+ "line-number-color": "#9AA5B1",
+ "line-number-background-color": null,
+ "text-styles": {
+  "Normal": {
+   "text-color": "#1F2933",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Keyword": {
+   "text-color": "#2F3E9E",
+   "background-color": null,
+   "bold": true,
+   "italic": false,
+   "underline": false
+  },
+  "ControlFlow": {
+   "text-color": "#2F3E9E",
+   "background-color": null,
+   "bold": true,
+   "italic": false,
+   "underline": false
+  },
+  "BuiltIn": {
+   "text-color": "#6A3FA0",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Function": {
+   "text-color": "#0F6E5E",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "String": {
+   "text-color": "#9A4A12",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Char": {
+   "text-color": "#9A4A12",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "SpecialChar": {
+   "text-color": "#9A4A12",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "VerbatimString": {
+   "text-color": "#9A4A12",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "SpecialString": {
+   "text-color": "#9A4A12",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Comment": {
+   "text-color": "#6B7785",
+   "background-color": null,
+   "bold": false,
+   "italic": true,
+   "underline": false
+  },
+  "Documentation": {
+   "text-color": "#6B7785",
+   "background-color": null,
+   "bold": false,
+   "italic": true,
+   "underline": false
+  },
+  "CommentVar": {
+   "text-color": "#6B7785",
+   "background-color": null,
+   "bold": false,
+   "italic": true,
+   "underline": false
+  },
+  "Annotation": {
+   "text-color": "#6B7785",
+   "background-color": null,
+   "bold": false,
+   "italic": true,
+   "underline": false
+  },
+  "DecVal": {
+   "text-color": "#A3216B",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "BaseN": {
+   "text-color": "#A3216B",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Float": {
+   "text-color": "#A3216B",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Constant": {
+   "text-color": "#A3216B",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "DataType": {
+   "text-color": "#A3216B",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Preprocessor": {
+   "text-color": "#8B3A9E",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Extension": {
+   "text-color": "#8B3A9E",
+   "background-color": null,
+   "bold": false,
+   "italic": true,
+   "underline": false
+  },
+  "Variable": {
+   "text-color": "#B0451C",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Operator": {
+   "text-color": "#4A5563",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Other": {
+   "text-color": "#2F3E9E",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Attribute": {
+   "text-color": "#6A3FA0",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Import": {
+   "text-color": "#2F3E9E",
+   "background-color": null,
+   "bold": true,
+   "italic": false,
+   "underline": false
+  },
+  "Information": {
+   "text-color": "#6B7785",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  },
+  "Warning": {
+   "text-color": "#B0451C",
+   "background-color": null,
+   "bold": true,
+   "italic": false,
+   "underline": false
+  },
+  "Alert": {
+   "text-color": "#B0451C",
+   "background-color": null,
+   "bold": true,
+   "italic": false,
+   "underline": false
+  },
+  "Error": {
+   "text-color": "#B0451C",
+   "background-color": null,
+   "bold": true,
+   "italic": false,
+   "underline": false
+  },
+  "RegionMarker": {
+   "text-color": "#6B7785",
+   "background-color": null,
+   "bold": false,
+   "italic": false,
+   "underline": false
+  }
+ }
+}
