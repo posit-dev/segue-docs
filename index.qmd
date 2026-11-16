@@ -23,7 +23,7 @@ listing:
 
 ::: {.actions}
 [Browse the comparisons](comparisons/index.qmd){.btn-go}
-[How we compare](about.qmd){.btn-quiet}
+[Methodology](methodology.qmd){.btn-quiet}
 :::
 
 ::: {.hero-translation}
@@ -64,9 +64,9 @@ bin_prop_test(
 :::
 
 ::: {.section-head}
-## How each comparison is made
+## Comparison methodology
 
-[Read the details](about.qmd)
+[Read the details](methodology.qmd)
 :::
 
 ::: {.steps}

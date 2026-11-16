@@ -1,5 +1,5 @@
 ---
-title: "How we compare"
+title: "Comparison methodology"
 subtitle: "Every number on this site comes from running SAS and R on the same inputs."
 ---
 

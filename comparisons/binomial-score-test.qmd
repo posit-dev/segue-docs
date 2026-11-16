@@ -1,5 +1,5 @@
 ---
-title: "Test a proportion: score test"
+title: "Score test for a proportion"
 subtitle: "The default `PROC FREQ` binomial test, written in R with `bin_prop_test()`."
 description: "Test whether a response rate equals a set value with the asymptotic score test that `PROC FREQ` runs by default."
 categories: [Binomial proportion, PROC FREQ]

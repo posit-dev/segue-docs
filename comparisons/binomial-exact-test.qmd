@@ -1,5 +1,5 @@
 ---
-title: "Test a proportion: exact test"
+title: "Exact test for a proportion"
 subtitle: "`PROC FREQ` with `EXACT BINOMIAL`, written in R with `bin_prop_test()`."
 description: "Run the exact binomial test the way `PROC FREQ` does. R's `binom.test()` defines the two-sided p-value differently."
 categories: [Binomial proportion, PROC FREQ]

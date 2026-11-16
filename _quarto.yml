@@ -28,8 +28,8 @@ website:
     left:
       - text: "Comparisons"
         href: comparisons/index.qmd
-      - text: "How we compare"
-        href: about.qmd
+      - text: "Methodology"
+        href: methodology.qmd
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue
@@ -44,9 +44,7 @@ website:
       contents:
         - text: "All comparisons"
           href: comparisons/index.qmd
-        - section: "Numbers"
-          contents:
-            - comparisons/rounding.qmd
+        - comparisons/rounding.qmd
         - section: "Binomial proportion"
           contents:
             - comparisons/binomial-score-test.qmd

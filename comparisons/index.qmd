@@ -17,4 +17,4 @@ listing:
 ::: {#all-comparisons}
 :::
 
-The number on the right of each row comes from running the SAS code and the R code on the same inputs. [How we compare](../about.qmd) explains the method.
+The number on the right of each row comes from running the SAS code and the R code on the same inputs. The [comparison methodology](../methodology.qmd) explains how.
