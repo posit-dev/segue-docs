@@ -51,6 +51,8 @@ website:
     logo: assets/mark.svg
     logo-alt: "segue"
     left:
+      - text: "Design"
+        href: design.qmd
       - text: "Comparisons"
         href: comparisons/index.qmd
       - text: "Reference"
@@ -134,3 +136,6 @@ format:
     fig-width: 7.5
     fig-height: 4.2
     fig-dpi: 160
+
+bibliography: segue.bib
+csl: chicago-author-date-inline.csl
