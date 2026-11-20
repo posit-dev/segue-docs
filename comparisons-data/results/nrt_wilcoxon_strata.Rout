@@ -33,7 +33,7 @@ Type 'q()' to quit R.
 > 
 > # ------------------------------------------------------------------------------
 > 
-> source("code/sim_skewed_data.R")
+> source("comparisons-data/code/sim_skewed_data.R")
 > num_sim <- 100
 > wilcoxon_strata_r <- NULL
 > 
@@ -44,11 +44,13 @@ Type 'q()' to quit R.
 +   sim_exp <- sim_skewed_data(200)
 + 
 +   wilcoxon_strata_2_sided <-
-+     numeric_rank_test(y_1,
-+                       group = x,
-+                       strata = z,
-+                       data = sim_exp,
-+                       method = "wilcoxon_stratified") |>
++     numeric_rank_test(
++       y_1,
++       group = x,
++       strata = z,
++       data = sim_exp,
++       method = "wilcoxon_stratified"
++     ) |>
 +     tidy() |>
 +     mutate(
 +       seed = i,
@@ -104,11 +106,13 @@ Type 'q()' to quit R.
 +   sim_exp <- sim_skewed_data(200, decimals = 1)
 + 
 +   wilcoxon_strata_2_sided <-
-+     numeric_rank_test(y_1,
-+                       group = x,
-+                       strata = z,
-+                       data = sim_exp,
-+                       method = "wilcoxon_stratified") |>
++     numeric_rank_test(
++       y_1,
++       group = x,
++       strata = z,
++       data = sim_exp,
++       method = "wilcoxon_stratified"
++     ) |>
 +     tidy() |>
 +     mutate(
 +       seed = i,
@@ -173,7 +177,7 @@ Type 'q()' to quit R.
  collate  en_US.UTF-8
  ctype    en_US.UTF-8
  tz       America/New_York
- date     2026-11-19
+ date     2026-11-20
  pandoc   3.9 @ /opt/homebrew/bin/pandoc
  quarto   1.10.15 @ /usr/local/bin/quarto
 
@@ -235,8 +239,14 @@ Type 'q()' to quit R.
 
 ──────────────────────────────────────────────────────────────────────────────
 > 
-> saveRDS(wilcoxon_strata_r, file = "results/nrt_wilcoxon_strata_r.rds")
-> saveRDS(wilcoxon_strata_si, file = "results/nrt_wilcoxon_strata_si.rds")
+> saveRDS(
++   wilcoxon_strata_r,
++   file = "comparisons-data/results/nrt_wilcoxon_strata_r.rds"
++ )
+> saveRDS(
++   wilcoxon_strata_si,
++   file = "comparisons-data/results/nrt_wilcoxon_strata_si.rds"
++ )
 > 
 > # ------------------------------------------------------------------------------
 > 
@@ -245,4 +255,4 @@ Type 'q()' to quit R.
 + }
 > proc.time()
    user  system elapsed 
-  3.354   0.181   3.687 
+  4.246   0.214   4.600 

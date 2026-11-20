@@ -131,4 +131,4 @@ Type 'q()' to quit R.
 + }
 > proc.time()
    user  system elapsed 
-  0.666   0.124   0.920 
+  0.689   0.129   0.943 

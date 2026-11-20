@@ -33,7 +33,7 @@ Type 'q()' to quit R.
 > 
 > # ------------------------------------------------------------------------------
 > 
-> source("code/sim_skewed_data.R")
+> source("comparisons-data/code/sim_skewed_data.R")
 > num_sim <- 100
 > wilcoxon_r <- NULL
 > 
@@ -62,7 +62,12 @@ Type 'q()' to quit R.
 +       digits = 10
 +     )
 +   wilcoxon_2_greater <-
-+     numeric_rank_test(y_1, group = x, data = sim_exp, alternative = "greater") |>
++     numeric_rank_test(
++       y_1,
++       group = x,
++       data = sim_exp,
++       alternative = "greater"
++     ) |>
 +     tidy() |>
 +     mutate(
 +       seed = i,
@@ -71,7 +76,12 @@ Type 'q()' to quit R.
 +       digits = 10
 +     )
 +   wilcoxon_r <-
-+     bind_rows(wilcoxon_r, wilcoxon_2_sided, wilcoxon_2_lesser, wilcoxon_2_greater)
++     bind_rows(
++       wilcoxon_r,
++       wilcoxon_2_sided,
++       wilcoxon_2_lesser,
++       wilcoxon_2_greater
++     )
 + }
 > 
 > # ------------------------------------------------------------------------------
@@ -99,7 +109,12 @@ Type 'q()' to quit R.
 +       digits = 1
 +     )
 +   wilcoxon_2_greater <-
-+     numeric_rank_test(y_1, group = x, data = sim_exp, alternative = "greater") |>
++     numeric_rank_test(
++       y_1,
++       group = x,
++       data = sim_exp,
++       alternative = "greater"
++     ) |>
 +     tidy() |>
 +     mutate(
 +       seed = i,
@@ -108,7 +123,12 @@ Type 'q()' to quit R.
 +       digits = 1
 +     )
 +   wilcoxon_r <-
-+     bind_rows(wilcoxon_r, wilcoxon_2_sided, wilcoxon_2_lesser, wilcoxon_2_greater)
++     bind_rows(
++       wilcoxon_r,
++       wilcoxon_2_sided,
++       wilcoxon_2_lesser,
++       wilcoxon_2_greater
++     )
 + }
 > 
 > # ------------------------------------------------------------------------------
@@ -127,7 +147,7 @@ Type 'q()' to quit R.
  collate  en_US.UTF-8
  ctype    en_US.UTF-8
  tz       America/New_York
- date     2026-11-19
+ date     2026-11-20
  pandoc   3.9 @ /opt/homebrew/bin/pandoc
  quarto   1.10.15 @ /usr/local/bin/quarto
 
@@ -189,8 +209,8 @@ Type 'q()' to quit R.
 
 ──────────────────────────────────────────────────────────────────────────────
 > 
-> saveRDS(wilcoxon_r, file = "results/nrt_wilcoxon_r.rds")
-> saveRDS(wilcoxon_si, file = "results/nrt_wilcoxon_si.rds")
+> saveRDS(wilcoxon_r, file = "comparisons-data/results/nrt_wilcoxon_r.rds")
+> saveRDS(wilcoxon_si, file = "comparisons-data/results/nrt_wilcoxon_si.rds")
 > 
 > # ------------------------------------------------------------------------------
 > 
@@ -199,4 +219,4 @@ Type 'q()' to quit R.
 + }
 > proc.time()
    user  system elapsed 
-  3.186   0.181   3.541 
+  4.007   0.218   4.364 

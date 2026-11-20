@@ -33,7 +33,7 @@ Type 'q()' to quit R.
 > 
 > # ------------------------------------------------------------------------------
 > 
-> source("code/sim_skewed_data.R")
+> source("comparisons-data/code/sim_skewed_data.R")
 > num_sim <- 100
 > kru_wal_r <- NULL
 > 
@@ -44,10 +44,12 @@ Type 'q()' to quit R.
 +   sim_exp <- sim_skewed_data(200)
 + 
 +   kru_wal_2_sided <-
-+     numeric_rank_test(y_2,
-+                       group = z,
-+                       data = sim_exp,
-+                       method = "kruskal_wallis") |>
++     numeric_rank_test(
++       y_2,
++       group = z,
++       data = sim_exp,
++       method = "kruskal_wallis"
++     ) |>
 +     tidy() |>
 +     mutate(
 +       seed = i,
@@ -67,10 +69,12 @@ Type 'q()' to quit R.
 +   sim_exp <- sim_skewed_data(200, decimals = 1)
 + 
 +   kru_wal_2_sided <-
-+     numeric_rank_test(y_2,
-+                       group = z,
-+                       data = sim_exp,
-+                       method = "kruskal_wallis") |>
++     numeric_rank_test(
++       y_2,
++       group = z,
++       data = sim_exp,
++       method = "kruskal_wallis"
++     ) |>
 +     tidy() |>
 +     mutate(
 +       seed = i,
@@ -98,7 +102,7 @@ Type 'q()' to quit R.
  collate  en_US.UTF-8
  ctype    en_US.UTF-8
  tz       America/New_York
- date     2026-11-19
+ date     2026-11-20
  pandoc   3.9 @ /opt/homebrew/bin/pandoc
  quarto   1.10.15 @ /usr/local/bin/quarto
 
@@ -160,8 +164,8 @@ Type 'q()' to quit R.
 
 ──────────────────────────────────────────────────────────────────────────────
 > 
-> saveRDS(kru_wal_r, file = "results/nrt_kru_wal_r.rds")
-> saveRDS(kru_wal_si, file = "results/nrt_kru_wal_si.rds")
+> saveRDS(kru_wal_r, file = "comparisons-data/results/nrt_kru_wal_r.rds")
+> saveRDS(kru_wal_si, file = "comparisons-data/results/nrt_kru_wal_si.rds")
 > 
 > # ------------------------------------------------------------------------------
 > 
@@ -170,4 +174,4 @@ Type 'q()' to quit R.
 + }
 > proc.time()
    user  system elapsed 
-  1.863   0.212   2.699 
+  2.297   0.241   2.989 

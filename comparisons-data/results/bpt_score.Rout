@@ -46,8 +46,6 @@ The following objects are masked from ‘package:base’:
 > 
 > # ------------------------------------------------------------------------------
 > 
-> time_stamp <- now()
-> 
 > cases <-
 +   crossing(
 +     events = 1:50,
@@ -98,20 +96,16 @@ There were 50 or more warnings (use warnings() to see the first 50)
 > 
 > bpt_score_r <-
 +   bpt_score_r |>
-+   mutate(
-+     language = "r",
-+     time_stamp = time_stamp
-+   )
++   mutate(language = "r")
 > 
 > # ------------------------------------------------------------------------------
 > 
-> # The rds file keeps the doubles bit-for-bit. A CSV is not used because
-> # parsing decimal text back into R is not always correctly rounded.
 > saveRDS(bpt_score_r, file = "comparisons-data/results/bpt_score_r.rds")
 > 
 > # ------------------------------------------------------------------------------
 > 
-> session_info()
+> bpt_score_si <- session_info()
+> bpt_score_si
 ─ Session info ───────────────────────────────────────────────────────────────
  setting  value
  version  R version 4.5.2 (2025-10-31)
@@ -156,6 +150,7 @@ There were 50 or more warnings (use warnings() to see the first 50)
  * ── Packages attached to the search path.
 
 ──────────────────────────────────────────────────────────────────────────────
+> saveRDS(bpt_score_si, file = "comparisons-data/results/bpt_score_si.rds")
 > 
 > # ------------------------------------------------------------------------------
 > 
@@ -164,4 +159,4 @@ There were 50 or more warnings (use warnings() to see the first 50)
 + }
 > proc.time()
    user  system elapsed 
- 16.762   0.158  17.116 
+ 20.496   0.166  20.784 

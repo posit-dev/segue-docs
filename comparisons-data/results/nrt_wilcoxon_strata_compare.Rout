@@ -34,11 +34,11 @@ Type 'q()' to quit R.
 > # ------------------------------------------------------------------------------
 > 
 > r_res <-
-+   readRDS("results/nrt_wilcoxon_strata_r.rds") |>
++   readRDS("comparisons-data/results/nrt_wilcoxon_strata_r.rds") |>
 +   mutate(language = "r") |>
 +   select(-statistic)
 > sas_res <-
-+   read_sas("results/nrt_wilcoxon_strata_sas.sas7bdat") |>
++   read_sas("comparisons-data/results/nrt_wilcoxon_strata_sas.sas7bdat") |>
 +   mutate(language = "sas") |>
 +   select(-statistic, -parameter)
 > 
@@ -53,8 +53,7 @@ Type 'q()' to quit R.
 +     names_from = language,
 +     values_from = p.value
 +   ) |>
-+   mutate(tol_abs = r - sas,
-+          tol_abs_log = log10(r) - log10(sas))
++   mutate(tol_abs = r - sas, tol_abs_log = log10(r) - log10(sas))
 > 
 > 
 > signif(range(nrt_wilcoxon_strata_compare$tol_abs), 2)
@@ -64,7 +63,7 @@ Type 'q()' to quit R.
 > 
 > saveRDS(
 +   nrt_wilcoxon_strata_compare,
-+   file = "results/nrt_wilcoxon_strata_compare.rds"
++   file = "comparisons-data/results/nrt_wilcoxon_strata_compare.rds"
 + )
 > 
 > # ------------------------------------------------------------------------------
@@ -80,7 +79,7 @@ Type 'q()' to quit R.
  collate  en_US.UTF-8
  ctype    en_US.UTF-8
  tz       America/New_York
- date     2026-11-19
+ date     2026-11-20
  pandoc   3.9 @ /opt/homebrew/bin/pandoc
  quarto   1.10.15 @ /usr/local/bin/quarto
 
@@ -133,4 +132,4 @@ Type 'q()' to quit R.
 + }
 > proc.time()
    user  system elapsed 
-  0.720   0.119   0.902 
+  0.793   0.147   1.040 
