@@ -10,27 +10,36 @@ library(segue)
 [Source: `R/alternative.R`](https://github.com/posit-dev/segue/blob/main/R/alternative.R){.ref-source}
 
 ## Description
+
 Functions in this package use the values `"two_sided"`, `"greater"`, and `"lesser"` for the alternative hypothesis. The functions in the stats package (e.g., `stats::binom.test()`) use `"two.sided"`, `"greater"`, and `"less"`. This helper validates the value and converts it.
 
 
 ## Usage
+
 ```r
 convert_alternative(alternative, call = rlang::caller_env())
 ```
 
 ## Arguments
-|Arguments|Description|
-|---|---|
-| alternative | A single character string: one of `"two_sided"`, `"greater"`, or `"lesser"`. |
-| call | The execution environment used in error messages. |
+
++-------------+---------------------------------------------------+
+| Arguments   | Description                                       |
++=============+===================================================+
+| alternative | A single character string: one of `"two_sided"`,  |
+|             | `"greater"`, or `"lesser"`.                       |
++-------------+---------------------------------------------------+
+| call        | The execution environment used in error messages. |
++-------------+---------------------------------------------------+
 
 
 
 ## Value
+
 A single character string: one of `"two.sided"`, `"greater"`, or `"less"`.
 
 
 ## Examples
+
 ```{r}
 convert_alternative("two_sided")
 convert_alternative("lesser")
