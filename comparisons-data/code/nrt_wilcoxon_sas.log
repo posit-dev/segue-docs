@@ -1,0 +1,1098 @@
+1    /* region: SAS session initialization */
+2    /*----------------------------------------------------------------------
+3    /
+4    / SASDataAIStudio initialization file for SAS
+5    /
+6    *----------------------------------------------------------------------*/
+7    /* Get the Git version */
+8    DATA _NULL_;
+9      GITVERSION = GIT_VERSION();
+10     CALL SYMPUT('_GITVERSION', GITVERSION);
+11   RUN;
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+      10:30   
+NOTE: Libgit2 version 1.8.4
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+12   
+13   
+14   %LET _USERHOME= %QSYSFUNC(SYSGET(HOME));
+15   
+16   %macro web_open_file(name,type);
+2                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+17   %global _DATAOUT_NAME;
+18   %global _DATAOUT_MIME_TYPE;
+19   %let _DATAOUT_NAME=&name;
+20   %let _DATAOUT_MIME_TYPE=&type;
+21   %mend;
+22   
+23   %macro web_open_table(table);
+24   %global _DATAOUT_TABLE;
+25   %if %length(&_dataout_table)=0 %then %let _DATAOUT_TABLE=&table;
+26   %else %let _DATAOUT_TABLE=&_DATAOUT_TABLE,&table;
+27   %mend;
+28   
+29   %macro web_open_url(url);
+30   %global _DATAOUT_URL;
+31   %let _DATAOUT_URL=&url;
+32   %mend;
+33   
+34   %macro sgdesign();
+35   %put ERROR: SGDesigner macro can not be invoked from SAS Studio.;
+36   %mend;
+37   
+38   %macro sgedit();
+39   %put ERROR: SGEdit macro can not be invoked from SAS Studio.;
+40   %mend;
+41   
+42   %macro web_list_entries(catalog,type);
+43   
+44   %let typearg=;
+45   %let type=%upcase(&type);
+46   %if &type^=_ALL_ and &type^=_all_ %then %let typearg= entrytype=&type;
+47   
+48   proc catalog catalog=&catalog &typearg;
+49   contents;
+50   title "Catalog Entries in &catalog";
+51   run;
+52   quit;
+53   
+54   %mend;
+55   
+56   %macro web_list_catalogs(library);
+57       %let library=%upcase(&library);
+58       proc sql ;
+59           create table work.catalogs as select memname as Catalog, memtype as
+60               Type, engine as Engine from sashelp.vmember where
+61               libname="&library" and memtype="CATALOG";
+62           run;
+63           quit;
+64           title "Catalogs in &library";
+65   
+66       proc print data=work.catalogs;
+67       run;
+68   %mend;
+69   
+70   %macro web_replay_grseg(catalog,entry);
+71   proc greplay nofs igout=&catalog;
+72   replay &entry;
+73   run;
+74   %mend;
+3                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+75   
+76   %macro sasstudio_get_zos_ds_info(DSN);
+77   
+78   OPTIONS FILESYSTEM=MVS;
+79   
+80   DATA work._sasstudio_dataset_info_;
+81   
+82     LENGTH XDSN $32000;
+83     XDSN=ZDSLIST('CATLG', &DSN, XVOLS, '');
+84   
+85     LENGTH XNUM 8;
+86     XNUM=ZDSNUM(XDSN);
+87     LENGTH XIDNM $4096;
+88     LENGTH XATTR $4096;
+89     LENGTH XATTRC $72;
+90     LENGTH XATTRN 8;
+91     LENGTH attributeType $10;
+92   
+93     DO I=1 to XNUM;
+94       XIDNM=ZDSIDNM(XDSN, I);
+95       XATTR=ZDSATTR(XIDNM, 'ALL');
+96       XATTRN=ZDSXATT(XATTR);
+97   
+98       do j=1 to xattrn;
+99        XATTRC=ZDSYATT(XATTR, j);
+100       blank_pos = index(xattrc," ");
+101             key = substr(xattrc, blank_pos,99);
+102             val= substr(xattrc,1,blank_pos);
+103             pos = index(key, 'FILE ATTRIBUTES');
+104             if (pos > 0) then do;
+105                attributeType = 'FILE';
+106             end;
+107             else do;
+108                 pos = index(key, 'VOLUME ATTRIBUTES');
+109                 if (pos > 0) then do;
+110                    attributeType = 'VOLUME';
+111                 end;
+112                 else do;
+113                     pos = index(key, 'MIGRATED DATA SET ATTRIBUTES');
+114                     if (pos > 0) then do;
+115                        attributeType = 'MIGRATED';
+116                     end;
+117                     else do;
+118                        pos = index(key, '*****');
+119                     end;
+120                 end;
+121             end;
+122             if (pos = 0) then do;
+123                output;
+124             end;
+125             keep key val attributeType;
+126      end;
+127    END;
+128   RUN;
+129  %mend sasstudio_get_zos_ds_info;
+130  
+131  %macro show_zos_dataset_attributes(dsn);
+132     %sasstudio_get_zos_ds_info(&dsn);
+4                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+133  
+134     data work._sasstudio_dataset_info_ds_;
+135         set work._sasstudio_dataset_info_;
+136  
+137         if strip(val)='.' then do;
+138             val='***NONE***';
+139         end;
+140  
+141         position = index(attributeType, 'FILE');
+142         if position > 0 then do;
+143             output;
+144         end;
+145         drop position attributeType;
+146     run;
+147  
+148     data work._sasstudio_dataset_info_vol_;
+149         set work._sasstudio_dataset_info_;
+150  
+151         if strip(val)='.' then do;
+152             val='***NONE***';
+153         end;
+154  
+155         position = index(attributeType, 'VOLUME');
+156         if position > 0 then do;
+157             output;
+158         end;
+159         drop position attributeType;
+160     run;
+161  
+162      proc print data=work._sasstudio_dataset_info_ds_ noobs label;
+163      LABEL key='Dataset Attribute'  val='00'x;
+164         title1 &dsn;
+165      run;
+166  
+167      proc print data=work._sasstudio_dataset_info_vol_ noobs label;
+168          title1;
+169          LABEL key='Volume Attribute'  val='00'x;
+170      run;
+171  
+172      proc delete data=work._sasstudio_dataset_info_
+173      work._sasstudio_dataset_info_ds_
+174      work._sasstudio_dataset_info_vol_;
+175  
+176  %mend;
+177  
+178  %macro validCasEnvironment( sessionName=, createSession=, returnCode=RC);
+179  
+180  /* This section is just to give information about the CAS connection */
+181  %let CASHOST = %SYSFUNC(GETOPTION(CASHOST));
+182  
+183  %if (%LENGTH(&CASHOST)=0) %then %do;
+184      %put CASHOST is not set;
+185  %end; %else %do;
+186      %put CASHOST is &CASHOST;
+187  %end;
+188  
+189  %let CASPORT = %SYSFUNC(GETOPTION(CASPORT));
+190  
+5                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+191  %if (&CASPORT=0) %then %do;
+192      %put CASPORT is not set;
+193  %end; %else %do;
+194      %put CASPORT is &CASPORT;
+195  %end;
+196  
+197  %let CASHOST = %SYSFUNC(GETOPTION(_CASHOST_));
+198  %if (%LENGTH(&CASHOST)=0) %then %do;
+199      %put _CASHOST_ is not set;
+200  %end; %else %do;
+201      %put _CASHOST_ is &CASHOST;
+202  %end;
+203  
+204  %let CASPORT = %SYSFUNC(GETOPTION(_CASPORT_));
+205  
+206  %if (%LENGTH(&CASPORT)=0) %then %do;
+207      %put _CASPORT_ is not set;
+208  %end; %else %do;
+209      %put _CASPORT_ is &CASPORT;
+210  %end;
+211  
+212  %let CASUSER = %SYSFUNC(GETOPTION(CASUSER));
+213  
+214  %if (%LENGTH(&CASUSER) = 0) %then %do;
+215      %put CASUSER is not set;
+216  %end; %else %do;
+217      %put CASUSER is &CASUSER;
+218  %end;
+219  
+220  
+221  %if &sessionName = %then %do;
+222      %let DEFAULTSESS= %SYSFUNC(GETOPTION(SESSREF));
+223      %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&DEFAULTSESS));
+224      %if (&SESSIONFOUND = 0) %then %do;
+225         %put Default session &DEFAULTSESS is not available.;
+226         %let &returnCode=0;
+227      %end;
+228      %else %do;
+229         %put Default session &DEFAULTSESS is available.;
+230         %let &returnCode=3;
+231      %end;
+232  %end; %else %do;                                                /* Session name was specified */
+233      %if &createSession = %then %do;                             /* createSession not specified */
+234         %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&sessionName));   /* Default to false (don't create) */
+235         %if (&SESSIONFOUND = 0) %then %do;
+236            %put Session &sessionName is not available.;
+237            %let &returnCode=0;
+238         %end;
+239         %else %do;
+240            %put Session &sessionName already exists.;
+241            %let &returnCode=2;
+242         %end;
+243      %end;
+244      %else %do;
+245         %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&sessionName));  /* Does session already exist? */
+246         %if (&createSession = false) %then %do;                 /* User does not want to create it. */
+247            %put createSession is false;
+248            %if (&SESSIONFOUND = 0) %then %do;
+6                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+249               %put Session &sessionName is not available.;      /* Tell user it does not exist. */
+250               %let &returnCode=0;
+251            %end;
+252            %else %do;
+253               %put Session &sessionName exists;
+254               %let &returnCode = 2;
+255            %end;
+256         %end;
+257         %else %do;
+258           %put createSession is true;
+259           %if (&SESSIONFOUND = 0) %then %do;                    /* Session does not exist, so create it */
+260               cas &sessionName;
+261               %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&sessionName));
+262               %if (&SESSIONFOUND = 0) %then %do;               /* Session created successfully */
+263                   %let &returnCode=1;
+264               %end;
+265               %else %do;
+266                   %let &returnCode=4;                          /* Session creation failed. */
+267               %end;
+268           %end;
+269           %else %do;                                           /* Session already exists, so user cannot create it */
+270               %put Session &sessionName already exists;
+271               %let &returnCode=2;
+272           %end;
+273         %end;
+274      %end;
+275  %end;
+276  
+277  
+278  %mend validCasEnvironment;
+279  
+280  /* This macro is used by code generated for Query nodes in an EG Process flow *
+281  /* Conditionally delete set of tables or views, if they exists          */
+282  /* If the member does not exist, then no action is performed   */
+283  %macro _eg_conditional_dropds /parmbuff;
+284  
+285      %local num;
+286      %local stepneeded;
+287      %local stepstarted;
+288      %local dsname;
+289      %local name;
+290  
+291      %let num=1;
+292      /* flags to determine whether a PROC SQL step is needed */
+293      /* or even started yet                                  */
+294      %let stepneeded=0;
+295      %let stepstarted=0;
+296      %let dsname= %qscan(&syspbuff,&num,',()');
+297      %do %while(&dsname ne);
+298          %let name = %sysfunc(left(&dsname));
+299          %if %qsysfunc(exist(&name)) %then %do;
+300              %let stepneeded=1;
+301              %if (&stepstarted eq 0) %then %do;
+302                  proc sql;
+303                  %let stepstarted=1;
+304  
+305              %end;
+306                  drop table &name;
+7                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+307          %end;
+308  
+309          %if %sysfunc(exist(&name,view)) %then %do;
+310              %let stepneeded=1;
+311              %if (&stepstarted eq 0) %then %do;
+312                  proc sql;
+313                  %let stepstarted=1;
+314              %end;
+315                  drop view &name;
+316          %end;
+317          %let num=%eval(&num+1);
+318          %let dsname=%qscan(&syspbuff,&num,',()');
+319      %end;
+320      %if &stepstarted %then %do;
+321          quit;
+322      %end;
+323  %mend _eg_conditional_dropds;
+324  
+325  /* Given a fileref and a memname and memtype, we attempt to open the
+326  member of the directory (catalog or file system directory). We
+327  set &member_found to 1 if it can be opened, 0 if not. */
+328  %macro _entry_exists(fileref,memname,memtype);
+329  %global _macro_found;
+330  %let _macro_found = 0;
+331  data _null_;
+332  *-----open the directory and proceed if it can be opened-----*;
+333  handle = dopen("&fileref.");
+334  if handle ne 0;
+335  *-----open the member and set the macro variable based on result-----*;
+336  mem_handle = mopen(handle,"&memname..&memtype.",'i');
+337  call symputx('_macro_found',mem_handle ne 0);
+338  *-----close the member if it were opened successfully-----*;
+339  if mem_handle then rc = fclose(mem_handle);
+340  *-----close the directory-----*;
+341  rc = dclose(handle);
+342  run;
+343  %mend _entry_exists;
+344  
+345  /* Given a macro name, we determine if it has already been
+346  compiled. We first look in work.sasmacr, then in the sasmacr
+347  referenced by sasmstore (if given) and then in work.sasmacX. */
+348  %macro _compiled_macro_exists(macro_name);
+349  options nonotes;
+350  %global _macro_found;
+351  *-----try work.sasmacr first to see if the compiled macro is there-----*;
+352  filename maclib catalog "work.sasmacr";
+353  %_entry_exists(maclib,&macro_name.,macro);
+354  filename maclib clear;
+355  %if &_macro_found %then %goto done;
+356  *-----try sasmacr referenced by sasmstore if it were specified-----*;
+357  %let sasmstore_option = %sysfunc(getoption(sasmstore));
+358  %if %sysfunc(getoption(mstored))=MSTORED and %length(&sasmstore_option) > 0 %then %do;
+359  filename maclib catalog "&sasmstore_option..sasmacr";
+360  %_entry_exists(maclib,&macro_name.,macro);
+361  %end;
+362  
+363  %do i=1 %to 9;
+364  %if &_macro_found %then %goto done;
+8                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+365  filename maclib catalog "work.sasmac&i.";
+366  %_entry_exists(maclib,&macro_name.,macro);
+367  filename maclib clear;
+368  %end;
+369  
+370  %done: options notes;
+371  %mend _compiled_macro_exists;
+372  
+373  %macro studio_cas_start;
+374  
+375  %global _macro_found;
+376  %global syscasinit;
+377  
+378  %let syscasinit=0;
+379  
+380  %_compiled_macro_exists(studio_cas_init);
+381  
+382  %if &_macro_found %then %do;
+383  
+384  %let syscasinit=1;
+385  
+386  %studio_cas_init;
+387  
+388  %end;
+389  %mend studio_cas_start;
+390  
+391  %macro studio_hide_wrapper;
+392      %global _studionotes;
+393      %global _studiosource;
+394      %global _studiostimer;
+395  
+396      %if &_studionotes = %then %do;
+397          %let _studionotes=%sysfunc(getoption(notes));
+398      %end;
+399      options nonotes;
+400  
+401      %if &_studiosource = %then %do;
+402          %let _studiosource=%sysfunc(getoption(source));
+403      %end;
+404      options nosource;
+405  
+406      %if &_studiostimer = %then %do;
+407          %let _studiostimer=%sysfunc(getoption(stimer));
+408      %end;
+409      options nostimer;
+410  %mend studio_hide_wrapper;
+411  
+412  %macro studio_show_wrapper;
+413      %global _studionotes;
+414      %global _studiosource;
+415      %global _studiostimer;
+416  
+417      %if &_studionotes = %then %do;
+418          %let _studionotes=%sysfunc(getoption(notes));
+419      %end;
+420      options notes;
+421  
+422      %if &_studiosource = %then %do;
+9                                                          The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+423          %let _studiosource=%sysfunc(getoption(source));
+424      %end;
+425      options source;
+426  
+427      %if &_studiostimer = %then %do;
+428          %let _studiostimer=%sysfunc(getoption(stimer));
+429      %end;
+430      options stimer;
+431  %mend studio_show_wrapper;
+432  
+433  %macro studio_show_only_notes_wrapper;
+434      %global _studionotes;
+435      %global _studiosource;
+436      %global _studiostimer;
+437  
+438      %if &_studionotes = %then %do;
+439          %let _studionotes=%sysfunc(getoption(notes));
+440      %end;
+441      options notes;
+442  
+443      %if &_studiosource = %then %do;
+444          %let _studiosource=%sysfunc(getoption(source));
+445      %end;
+446      options nosource;
+447  
+448      %if &_studiostimer = %then %do;
+449          %let _studiostimer=%sysfunc(getoption(stimer));
+450      %end;
+451      options nostimer;
+452  %mend studio_show_only_notes_wrapper;
+453  
+454  
+455  %macro studio_restore_wrapper;
+456      %global _studionotes;
+457      %global _studiosource;
+458      %global _studiostimer;
+459  
+460      options &_studionotes;
+461      options &_studiosource;
+462      options &_studiostimer;
+463  
+464      /* Clear out values so we know they have been restored */
+465      %let _studionotes=;
+466      %let _studiosource=;
+467      %let _studiostimer=;
+468  %mend studio_restore_wrapper;
+469  
+470  %macro studio_setup_locale(requestedLocale);
+471      %let validlocale=%SYSFUNC(getpxlocale(&requestedlocale));
+472      %let validlocale=%trim(&validlocale);
+473  
+474      %if %length(&validlocale) > 0 %then
+475          %do;
+476              options locale=&validlocale DFLANG=LOCALE;
+477          %end;
+478      %else
+479          %do;
+480              options locale=en_US DFLANG=LOCALE;
+10                                                         The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+481          %end;
+482  %mend;
+483  
+484  /* This macro initializes a base results path for a submission, and sets up a
+485     macro variable to access it. */
+486  %macro studio_results_directory;
+487      %global _results_prefix_;
+488      %let _results_prefix_=!COMPUTESERVER_TMP_PATH/results-&SYS_COMPUTE_JOB_ID;
+489  %mend;
+490  
+491  /*
+492  This macro initializes the filename and type for any custom output created.
+493  */
+494  %macro studio_initialize_custom_output;
+495      %global _dataout_name _dataout_mime_type;
+496      %let _dataout_name=;
+497      %let _dataout_mime_type=;
+498  %mend;
+499  
+500  /*
+501  This macro captures the filename and type for any custom output created.
+502  */
+503  %macro studio_capture_custom_output;
+504      %if "&_dataout_name" ne "" and "&_dataout_mime_type" ne "" %then
+505          %do;
+506              filename _datname "!COMPUTESERVER_TMP_PATH/results-&SYS_COMPUTE_JOB_ID..datname";
+507              filename _dattype "!COMPUTESERVER_TMP_PATH/results-&SYS_COMPUTE_JOB_ID..dattype";
+508  
+509              data _null_;
+510                  file _datname;
+511                  put "&_dataout_name";
+512              run;
+513  
+514              data _null_;
+515                  file _dattype;
+516                  put "&_dataout_mime_type";
+517              run;
+518          %end;
+519  %mend;
+520  
+521  /*
+522  This macro captures a log for a background job to the specified destination
+523  alongside any HTML results.
+524  */
+525  %macro studio_capture_background_log;
+526  
+527      /*
+528      Capture original value for syntaxcheck, and set it to nosyntaxcheck so we
+529      can capture the log even if there are errors above
+530      */
+531      %let _studiosyntaxcheck=%sysfunc(getoption(syntaxcheck));
+532      options nosyntaxcheck;
+533  
+534      /*
+535      Get base URL for compute, and download the log to the _logout fileref.
+536      */
+537      %let _url_template=%sysget(SAS_URL_SERVICE_TEMPLATE);
+538      %let _url_base=%sysfunc(tranwrd(&_url_template,@k8s.service.name@,sas-compute));
+11                                                         The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+539      proc http
+540          url="&_url_base./compute/sessions/&SYS_COMPUTE_SESSION_ID/jobs/&SYS_COMPUTE_JOB_ID/log"
+541          oauth_bearer = sas_services
+542          method='get'
+543          out=_logout;
+544      headers 'accept'='text/plain';
+545      quit;
+546  
+547      /*
+548      Restore the original value for syntaxcheck.
+549      */
+550      options &_studiosyntaxcheck;
+551  %mend;
+552  
+553  /*
+554  If wind up in a situation where syntaxcheck changes obs to 0, that also impacts
+555  other data operations beyond just the submission. Reset this the best we can so
+556  that we can behave reasonably after the submission.
+557  */
+558  %macro studio_error_recovery;
+559      %let cobs=%sysfunc(getoption(obs));
+560      %let creplace=%sysfunc(getoption(replace));
+561      %if &syserr > 0 and "&cobs" eq "0" and "&creplace" eq "NOREPLACE" %then %do;
+562          options obs=max replace;
+563      %end;
+564  %mend;
+565  
+566  DATA _NULL_;
+567  	ID=SYMGET("SYSUSERID");
+568  	CALL SYMPUT("SYSUSERNAME",ID);
+569  	RC=TSLVL('UWUUSERN','N');
+570  	_ERROR_=0;
+571  	IF (RC^=' ') THEN DO;
+572  		call execute("DATA _NULL_;NAME=USERNAME();CALL SYMPUT('SYSUSERNAME',NAME);RUN;");
+573  	END;
+574  RUN;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: CALL EXECUTE generated line.
+1   + DATA _NULL_;NAME=USERNAME();CALL SYMPUT('SYSUSERNAME',NAME);RUN;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+575  
+576  OPTIONS TIMEZONE='GMT-05:00';
+577  %studio_setup_locale(en-US);
+578  OPTIONS VALIDVARNAME=ANY VALIDMEMNAME=EXTEND;
+579  /* endregion: SAS session initialization */
+580  
+581  /* region: Generated preamble */
+582  /* Make sure the current directory is writable */
+12                                                         The SAS System                    Thursday, November 19, 2026 04:32:00 PM
+
+583  data _null_;
+584      length rc 4;
+585      %let tworkloc="%sysfunc(getoption(work))";
+586      rc=dlgcdir(&tworkloc);
+587  run;
+
+NOTE: The current working directory is now 
+      "/opt/sas/viya/config/var/tmp/compsrv/default/b344c2aa-434d-4685-9aae-b1901759a025/SAS_workBF7C00000177_nrtwilcoxonsassas-aca5
+      532e-0269-4b6d-a6f3-5a6d5f5547f7-3325".
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+588  
+589  /* Setup options */
+590  title;
+591  footnote;
+592  options validvarname=any;
+593  options validmemname=extend;
+594  options dtreset date number;
+595  options device=png;
+596  
+597  /* Setup macro variables */
+598  %let syscc=0;
+599  %let _clientapp = %nrquote(%nrstr(SAS Studio));
+600  %let _clientappabbrev = %nrquote(%nrstr(Studio));
+601  %let _clientappversion=2026.06;
+602  %let _clientversion=;
+603  %let _sasservername=&SYSHOSTNAME;
+604  %let _sashostname=&SYSHOSTNAME;
+605  %let _sasprogramfilehost=&SYSHOSTNAME;
+606  %let _clientuserid = %nrquote(%nrstr(topepo));
+607  %let _clientusername = %nrquote(%nrstr(topepo));
+608  %let clientmachine = %nrquote(%nrstr());
+609  %let _clientmachine = %nrquote(%nrstr());
+610  %let _clientmode = %nrquote(%nrstr(viya));
+611  %let sasworklocation="%sysfunc(getoption(work))/";
+612  filename _cwd &sasworklocation;
+613  data _null_;
+614      call symput('_sasworkingdir',pathname('_cwd'));
+615  run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+616  filename _cwd;
+NOTE: Fileref _CWD has been deassigned.
+617  %let _sasprogramfile = %nrquote(%nrstr(/home/topepo/r-to-sas-comparisons/code/nrt_wilcoxon_sas.sas));
+618  %let _baseurl = %nrquote(%nrstr(https://caf.pcluster.soleng.posit.it/SASDataAIStudio));
+619  %let _execenv = %nrquote(%nrstr(SASDataAIStudio));
+620  %symdel _dataout_mime_type _dataout_name _dataout_url _dataout_table / nowarn;
+621  %let _sasws_ = %bquote(%sysfunc(getoption(work)));
+622  %let _saswstemp_ = %bquote(%sysfunc(getoption(work)));
+623  
+624  /* Detect SAS/Graph and setup graph options */
+13                                                         The SAS System                    Thursday, November 19, 2026 11:32:31 AM
+
+625  data _null_;
+626      length rc $255;
+627      call symput("graphinit","");
+628      call symput("graphterm","");
+629      rc=tslvl('sasxgopt','n');
+630      _error_=0;
+631      if (rc^=' ') then do;
+632          call symput("graphinit","goptions reset=all gsfname=_gsfname;");
+633          call symput("graphterm","goptions noaccessible;");
+634      end;
+635  run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+636  data _null_;
+637      length rc 4;
+638      rc=sysprod("PRODNUM002");
+639      if (rc^=1) then do;
+640          call symput("graphinit","");
+641          call symput("graphterm","");
+642      end;
+643  run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+644  
+645  /* Setup ODS destinations */
+646  ods _all_ close;
+647  %studio_results_directory;
+648  filename _htmlout '/home/topepo/r-to-sas-comparisons/code/nrt_wilcoxon_sas.html';
+649  filename _gsfname temp;
+650  filename _dataout "&_results_prefix_..dat";
+651  ods autonavigate off;
+652  ods graphics on;
+653  ods html5 (id=web) METATEXT='http-equiv="Content-Security-Policy" content="default-src ''none''; style-src ''unsafe-inline'';
+653! img-src data: ;"' device=png gpath="&_saswstemp_" path="&_saswstemp_" encoding=utf8 file=_htmlout
+653! (title='Results:nrt_wilcoxon_sas.sas') style=Light2025 options(bitmap_mode='inline' outline='on' svg_mode='inline'
+653! css_prefix=".ods_&SYS_COMPUTE_JOB_ID" body_id="div_&SYS_COMPUTE_JOB_ID" );
+NOTE: Writing HTML5(WEB) Body file: _HTMLOUT
+654  &graphinit;
+655  filename _logout '/home/topepo/r-to-sas-comparisons/code/nrt_wilcoxon_sas.log';
+656  %studio_show_only_notes_wrapper;
+NOTE: ODS statements in the SAS Studio environment may disable some output features.
+659  /* endregion */
+660  
+661  /* NRT_WILCOXON_SAS VERSION 2026-11-19.3 */
+662  
+663  /*
+664    SAS version of nrt_wilcoxon.R: Wilcoxon rank-sum test of y_1
+665    between the two levels of x.
+666  
+667    Bump the version above (and in %let program_version below) on every edit,
+14                                                         The SAS System                    Thursday, November 19, 2026 11:32:31 AM
+
+668    so the log and the info data set show which revision produced the results.
+669  
+670    The data are simulated in R (PROC R) with the same code and seeds as the R
+671    script: for digits in 10 and 1, and seed i in 1:100, set.seed(i) is called
+672    right before sim_skewed_data(200, decimals = digits). The code of
+673    sim_skewed_data() is copied from code/sim_skewed_data.R.
+674  
+675    The test statistics and p-values are saved exactly as PROC NPAR1WAY reports
+676    them (OUTPUT WILCOXON); they are only relabeled:
+677  
+678      statistic = Z_WIL   (normal approximation, continuity correction, the
+679                           SAS default CORRECT=YES)
+680      p.value   = P2_WIL  (alternative = "two_sided")
+681                  PL_WIL  (alternative = "lesser",  Pr < Z)
+682                  PR_WIL  (alternative = "greater", Pr > Z)
+683  
+684    The two groups have equal sizes (100 each), so SAS computes S from the
+685    first class level ("A"), which is also segue's reference level.
+686  
+687    Output (written to &resdir)
+688    ------
+689    nrt_wilcoxon_sas       same columns as wilcoxon_r in
+690                           results/nrt_wilcoxon_r.rds
+691                           (plus language = "sas")
+692    nrt_wilcoxon_info_sas  one row: program, SAS, and R versions
+693                           and settings
+694  */
+695  
+696  %let program_version = 2026-11-19.3;
+697  %put NOTE: nrt_wilcoxon_sas.sas version &program_version;
+NOTE: nrt_wilcoxon_sas.sas version 2026-11-19.3
+698  
+699  /* Close all ODS destinations so batch runs do not write an HTML results file */
+700  ods _all_ close;
+701  
+702  /* Allow R-style variable names such as p.value in the saved results */
+703  options validvarname=any;
+704  
+705  %let resdir = /home/topepo/r-to-sas-comparisons/results;
+706  
+707  libname res "&resdir";
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: /home/topepo/r-to-sas-comparisons/results
+708  
+709  %let num_sim = 100;
+710  %let sample_size = 200;
+711  
+712  /* ---------------------------------------------------------------------------
+713     Simulate the data in R
+714  --------------------------------------------------------------------------- */
+715  
+716  proc r;
+717  submit
+NOTE: R initialized.
+717!       ;
+718  sim_skewed_data <-
+719    function(size = 100,
+15                                                         The SAS System                    Thursday, November 19, 2026 11:32:31 AM
+
+720             x_shift = 3,
+721             z_shift = c(1, -1),
+722             seed = sample.int(10^5, 1),
+723             decimals = 10) {
+724      require(dplyr)
+725      res <- data.frame(x = rep_len(LETTERS[1:2], size), z = rep_len(letters[1:3], size))
+726      res$x <- factor(res$x)
+727      res$z <- factor(res$z)
+728  
+729      rate_x <- if_else(res$x == "A", 3, 3 + x_shift)
+730      rate_z <- case_when(res$z == "a" ~ 3 + z_shift[1],
+731                          res$z == "b" ~ 3 + z_shift[2],
+732                          TRUE ~ 3)
+733      res$y_1 <- round(rexp(size, rate_x), digits = decimals)
+734      res$y_2 <- round(rexp(size, rate_z), digits = decimals)
+735      res$y_3 <- round(rexp(size, rate_x + rate_z - 3), digits = decimals)
+736  
+737      res
+738    }
+739  
+740  num_sim <- 100
+741  sims <- NULL
+742  for (digits in c(10, 1)) {
+743    for (i in 1:num_sim) {
+744      set.seed(i)
+745      dat <- sim_skewed_data(200, decimals = digits)
+746      dat$x <- as.character(dat$x)
+747      dat$z <- as.character(dat$z)
+748      dat$seed <- i
+749      dat$digits <- digits
+750      dat$row <- seq_len(nrow(dat))
+751      sims <- rbind(sims, dat)
+752    }
+753  }
+754  
+755  r_info <- data.frame(
+756    r_version = R.version.string,
+757    r_platform = R.version$platform,
+758    r_rng_kind = paste(RNGkind(), collapse = " "),
+759    dplyr_version = as.character(packageVersion("dplyr")),
+760    sim_skewed_data_code = paste(deparse(sim_skewed_data), collapse = "\n")
+761  )
+762  
+763  df2sd(sims, "work.sims")
+764  df2sd(r_info, "work.r_info")
+765  endsubmit;
+766  run;
+
+767  options nonotes varlenchk=nowarn;
+          libname _I9611 parquet '/tmp/RtmpTugsBz/';
+
+767!                                                                                                  data work.sims;
+
+767! length x $1 z $1 ;
+            set _I9611.sims;
+          run;
+          libname _I9611 clear;
+
+          filename _rmfile
+767! '/tmp/RtmpTugsBz//sims.parquet';
+          data _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+
+767!    options notes varlenchk=warn;
+%put NOTE: Character variable lengths adjusted to match maximum observed values in the R data
+767! frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+768  options nonotes varlenchk=nowarn;
+          libname _I2746 parquet '/tmp/RtmpTugsBz/';
+
+768!                                                                                                  data work.r_info;
+
+768! length r_version $28 r_platform $19 r_rng_kind $36 dplyr_version $5 sim_skewed_data_code $635 ;
+            set _I2746.r_info;
+
+16                                                         The SAS System                    Thursday, November 19, 2026 11:32:33 AM
+
+768!           run;
+          libname _I2746 clear;
+
+          filename _rmfile '/tmp/RtmpTugsBz//r_info.parquet';
+          data
+768! _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+          options notes varlenchk=warn;
+%put NOTE:
+768! Character variable lengths adjusted to match maximum observed values in the R data frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+Loading required package: dplyr
+Attaching package: ‘dplyr’
+The following objects are masked from ‘package:stats’:
+    filter, lag
+The following objects are masked from ‘package:base’:
+    intersect, setdiff, setequal, union
+[df2sd] SUCCESS: R data frame (40000 x 8) exported to SAS dataset work.sims
+[df2sd] SUCCESS: R data frame (1 x 5) exported to SAS dataset work.r_info
+NOTE: PROCEDURE R used (Total process time):
+      real time           1.90 seconds
+      cpu time            0.17 seconds
+      
+
+769  
+770  /* R's loops run digits = 10 first, then digits = 1 */
+771  proc sort data=sims;
+772    by descending digits seed row;
+773  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.SIMS has 40000 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+774  
+775  proc sql noprint;
+776    select count(*) into :n_rows_sims trimmed from sims;
+777  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+778  
+779  %put NOTE: &n_rows_sims rows received from R (expected 40000);
+NOTE: 40000 rows received from R (expected 40000)
+780  
+781  /* ---------------------------------------------------------------------------
+782     Group means of y_1 (mean_x_A, mean_x_B)
+783  --------------------------------------------------------------------------- */
+784  
+785  proc means data=sims noprint nway;
+786    by descending digits seed;
+787    class x;
+788    var y_1;
+789    output out=means_long mean=mean_y;
+790  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.MEANS_LONG has 400 observations and 6 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+17                                                         The SAS System                    Thursday, November 19, 2026 11:32:33 AM
+
+      cpu time            0.01 seconds
+      
+
+791  
+792  proc transpose data=means_long out=means(drop=_name_) prefix=mean_x_;
+793    by descending digits seed;
+794    id x;
+795    var mean_y;
+796  run;
+
+NOTE: There were 400 observations read from the data set WORK.MEANS_LONG.
+NOTE: The data set WORK.MEANS has 200 observations and 4 variables.
+NOTE: PROCEDURE TRANSPOSE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+797  
+798  /* ---------------------------------------------------------------------------
+799     Wilcoxon rank-sum test
+800  --------------------------------------------------------------------------- */
+801  
+802  proc npar1way data=sims wilcoxon noprint;
+803    by descending digits seed;
+804    class x;
+805    var y_1;
+806    output out=wil wilcoxon;
+807  run;
+
+NOTE: The data set WORK.WIL has 200 observations and 14 variables.
+NOTE: PROCEDURE NPAR1WAY used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+808  
+809  data results;
+810    length method $40 alternative $9;
+811    merge wil means;
+812    by descending digits seed;
+813    method = "Wilcoxon rank-sum";
+814    statistic = z_wil;
+815  
+816    alternative = "two_sided";
+817    p_value = p2_wil;
+818    output;
+819  
+820    alternative = "lesser";
+821    p_value = pl_wil;
+822    output;
+823  
+824    alternative = "greater";
+825    p_value = pr_wil;
+826    output;
+827  
+828    keep statistic p_value method alternative seed mean_x_A mean_x_B digits;
+829  run;
+
+18                                                         The SAS System                    Thursday, November 19, 2026 11:32:33 AM
+
+NOTE: There were 200 observations read from the data set WORK.WIL.
+NOTE: There were 200 observations read from the data set WORK.MEANS.
+NOTE: The data set WORK.RESULTS has 600 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+830  
+831  /* Column order of the R results */
+832  proc sql;
+833    create table res.nrt_wilcoxon_sas as
+834    select statistic, p_value as 'p.value'n, method, alternative, seed,
+835           mean_x_A, mean_x_B, digits, "sas" as language
+836    from results;
+NOTE: Table RES.NRT_WILCOXON_SAS created, with 600 rows and 9 columns.
+
+837  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.07 seconds
+      cpu time            0.01 seconds
+      
+
+838  
+839  /* ---------------------------------------------------------------------------
+840     Program, SAS, and R information
+841  --------------------------------------------------------------------------- */
+842  
+843  data sas_info;
+844    length program $64 program_version $32 sysvlong $64 sysver $16
+845           sysscp $32 sysscpl $64 syshostinfolong $256 encoding $32
+846           decimalconv $32 procedures $256 digits_values $16;
+847    program         = "nrt_wilcoxon_sas.sas";
+848    program_version = "&program_version";
+849    sysvlong        = symget('sysvlong');
+850    sysver          = symget('sysver');
+851    sysscp          = symget('sysscp');
+852    sysscpl         = symget('sysscpl');
+853    syshostinfolong = symget('syshostinfolong');
+854    encoding        = symget('sysencoding');
+855    decimalconv     = getoption('decimalconv');
+856    procedures      = "PROC NPAR1WAY WILCOXON (CORRECT=YES default), " ||
+857                      "OUTPUT WILCOXON; PROC MEANS for group means";
+858    num_sim         = &num_sim;
+859    sample_size     = &sample_size;
+860    digits_values   = "10 1";
+861    n_rows_sims     = &n_rows_sims;
+862    run_datetime    = datetime();
+863    format run_datetime datetime20.;
+864  run;
+
+NOTE: The data set WORK.SAS_INFO has 1 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+865  
+19                                                         The SAS System                    Thursday, November 19, 2026 11:32:33 AM
+
+866  data res.nrt_wilcoxon_info_sas;
+867    merge sas_info r_info;
+868  run;
+
+NOTE: There were 1 observations read from the data set WORK.SAS_INFO.
+NOTE: There were 1 observations read from the data set WORK.R_INFO.
+NOTE: The data set RES.NRT_WILCOXON_INFO_SAS has 1 observations and 20 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.06 seconds
+      cpu time            0.00 seconds
+      
+
+869  
+870  
+871  /* region: Generated postamble */
+872  /* Error recovery */
+873  %studio_error_recovery;
+874  /* Close ODS destinations */
+875  &graphterm; ;*';*";*/;run;quit;
+876  quit;run;
+877  ods html5 (id=web) close;
+878  %if %sysfunc(fileref(_gsfname)) lt 0 %then %do;
+879      filename _gsfname clear;
+NOTE: Fileref _GSFNAME has been deassigned.
+880  %end;
+881  %studio_capture_background_log;
+
