@@ -15,6 +15,7 @@ library(scales)
 library(gt)
 theme_set(theme_bw())
 
+bpt_exact_sas_compare <- readRDS("../comparisons-data/results/bpt_exact_sas_compare.rds")
 bpt_score_compare <- readRDS("../comparisons-data/results/bpt_score_compare.rds")
 ```
 
@@ -33,8 +34,82 @@ Resources:
 
 ## Exact Test (R-based): `method = "exact"`
 
+There are no comparisons to make for this method; SAS does not compute the same type of test as the R equivalent. 
+
 
 ## Exact Test (SAS-based): `method = "exact_sas"`
+
+```{r}
+#| label: exact-sas-stats
+#| include: false
+
+fmt_sci_tex <- function(x, digits = 2) {
+  exponent <- floor(log10(x))
+  mantissa <- signif(x / 10^exponent, digits)
+  # Rounding can push the mantissa up to 10 (e.g., 9.96 -> 10)
+  if (mantissa >= 10) {
+    mantissa <- mantissa / 10
+    exponent <- exponent + 1
+  }
+  paste0(mantissa, " \\times 10^{", exponent, "}")
+}
+
+exact_sas_n_tests <- format(nrow(bpt_exact_sas_compare), big.mark = ",")
+exact_sas_x_min <- min(bpt_exact_sas_compare$num_events)
+exact_sas_n_range <- range(bpt_exact_sas_compare$num_total)
+exact_sas_nulls <- sort(unique(bpt_exact_sas_compare$p))
+exact_sas_max_diff <- max(abs(bpt_exact_sas_compare$tol_abs), na.rm = TRUE)
+
+exact_sas_ties <- bpt_exact_sas_compare |>
+  filter(p == 0.5, num_events == num_total / 2, alternative != "two.sided")
+exact_sas_n_ties <- n_distinct(exact_sas_ties$num_total)
+exact_sas_n_ties_right <- exact_sas_ties |>
+  filter(alternative == "greater", !is.na(sas)) |>
+  nrow()
+exact_sas_ties_max_diff <- max(abs(exact_sas_ties$tol_abs), na.rm = TRUE)
+```
+
+For one-sided p-values, `Proc Freq` computes both tails but reports only the smaller one:
+
+- When $p_L \le p_R$, the left tail is reported (`XPL_BIN`) and the
+  right tail (`XPR_BIN`) is missing.
+- Otherwise, the right tail is reported and the left tail is missing.
+
+`Proc Freq` computes the right tail as one minus the left tail at $x - 1$:
+
+$$
+p_R = 1 - \Pr(X \le x - 1)
+$$
+
+When $p_R$ is small, $\Pr(X \le x - 1)$ is close to 1 and the subtraction loses relative precision. For example, with $n = 6$, $x = 6$, and $p_0 = 0.01$, $p_R = 10^{-12}$, and SAS's value is correct to only about four significant digits instead of the usual 15 or 16. Right tails below about $10^{-16}$ come out as exactly 0.
+
+The results are not identical to `Proc Freq`'s to the last bit. R's
+`stats::pbinom()` and `Proc Freq` use different algorithms for the binomial distribution function, and their results usually differ by a few dozen units in the last place (at most a few hundred). This is random rounding error in both, not a bias in either. Over `r exact_sas_n_tests` combinations of
+$`r exact_sas_x_min` \le x \le n$, $`r exact_sas_n_range[1]` \le n \le `r exact_sas_n_range[2]`$, $p_0 \in \{`r paste(exact_sas_nulls, collapse = ", ")`\}$, and the three alternatives, the p-values from `exact_binom_test_sas()` are within $`r fmt_sci_tex(exact_sas_max_diff)`$ (absolute) of `Proc Freq`'s. Because of the cancellation, the agreement for small right tails is only absolute: a right tail that is 0 in one can be about $10^{-16}$ in the other.
+
+### Ties
+
+When $p_0 = 0.5$ and $x = n / 2$, the two tails are exactly equal, and which tail is reported depends on rounding error. `Proc Freq` reported the right tail for some even $n$ and the left tail for others, and segue can choose differently. For the `r exact_sas_n_ties` ties with $n \le `r exact_sas_n_range[2]`$, `Proc Freq` reported the right tail in `r exact_sas_n_ties_right`, so the `NA` is on the other alternative in those cases. The reported values differ from `Proc Freq`'s by at most $`r fmt_sci_tex(exact_sas_ties_max_diff)`$, as in the
+cases without ties. When the computed tails are equal, the left tail is
+reported. The two-sided p-value is 1 either way.
+
+```{r}
+#| label: bin-prop-test-exact-sas
+#| echo: false
+#| out-width: 70%
+#| fig-width: 6
+#| fig-height: 4
+#| fig-cap: "Absolute differences in code that test p-values using SAS's approach to exact tests."
+
+bpt_exact_sas_compare |> 
+  mutate(null = format(p)) |> 
+  ggplot(aes(tol_abs)) + 
+  geom_histogram(col = "white") + 
+  facet_grid(null ~ alternative, labeller = label_both) + 
+  labs(x = "Abs Difference (segue - SAS)", title = "Exact Test (SAS version)") +
+  scale_x_continuous(labels = label_scientific(digits = 2))+
+   theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1, vjust = 1))
+```
 
 
 ## Score Test: `method = "score"`
