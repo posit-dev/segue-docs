@@ -23,8 +23,10 @@ nrt_kru_wal_compare <-
     names_from = language,
     values_from = c(statistic, p.value)
   ) |>
-  mutate(tol_abs = p.value_r - p.value_sas,
-         tol_abs_log = log10(p.value_r) - log10(p.value_sas))
+  mutate(
+    tol_abs = p.value_r - p.value_sas,
+    tol_abs_log = log10(p.value_r) - log10(p.value_sas)
+  )
 
 
 signif(range(nrt_kru_wal_compare$tol_abs), 2)
@@ -45,5 +47,3 @@ session_info()
 if (!interactive()) {
   q("no")
 }
-
-

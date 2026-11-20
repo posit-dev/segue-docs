@@ -52,7 +52,9 @@ time_stamp <- now()
 cases <- read_sas("comparisons-data/results/rounding_cases_sas.sas7bdat")
 args <- read_sas("comparisons-data/results/rounding_args_sas.sas7bdat")
 sas_funs <- read_sas("comparisons-data/results/rounding_funs_sas.sas7bdat")
-sas_formats <- read_sas("comparisons-data/results/rounding_formats_sas.sas7bdat")
+sas_formats <- read_sas(
+  "comparisons-data/results/rounding_formats_sas.sas7bdat"
+)
 
 # The doubles must be exactly what SAS had
 stopifnot(
@@ -287,7 +289,9 @@ fmt_r <-
       d,
       \(x, d) format(round(x, d), nsmall = d, scientific = FALSE, trim = TRUE)
     ),
-    segue_sas_format = trimws(map2_chr(x, d, \(x, d) segue::sas_format(x, digits = d))),
+    segue_sas_format = trimws(map2_chr(x, d, \(x, d) {
+      segue::sas_format(x, digits = d)
+    })),
     exact_bin_away = bigz_to_fixed(q_round(fmt_q_bin * fmt_scale, "away"), d),
     exact_bin_even = bigz_to_fixed(q_round(fmt_q_bin * fmt_scale, "even"), d)
   )
@@ -346,7 +350,9 @@ parse_r <-
 parse_r$r_as_numeric <- NA_real_
 parse_r$r_as_numeric[parse_r$plain] <- as.numeric(parse_r$expr[parse_r$plain])
 parse_r$exact <- NA_real_
-parse_r$exact[parse_r$plain] <- q_to_dbl(dec_to_bigq(parse_r$expr[parse_r$plain]))
+parse_r$exact[parse_r$plain] <- q_to_dbl(dec_to_bigq(parse_r$expr[
+  parse_r$plain
+]))
 
 rounding_r_parse <-
   parse_r |>

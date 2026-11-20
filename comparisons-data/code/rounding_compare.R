@@ -18,9 +18,13 @@ options(width = 140, pillar.print_max = 60, pillar.print_min = 60)
 cases <- read_sas("comparisons-data/results/rounding_cases_sas.sas7bdat")
 args <- read_sas("comparisons-data/results/rounding_args_sas.sas7bdat")
 sas_funs <- read_sas("comparisons-data/results/rounding_funs_sas.sas7bdat")
-sas_formats <- read_sas("comparisons-data/results/rounding_formats_sas.sas7bdat")
+sas_formats <- read_sas(
+  "comparisons-data/results/rounding_formats_sas.sas7bdat"
+)
 sas_parse <- read_sas("comparisons-data/results/rounding_parse_sas.sas7bdat")
-sas_session <- read_sas("comparisons-data/results/rounding_session_sas.sas7bdat")
+sas_session <- read_sas(
+  "comparisons-data/results/rounding_session_sas.sas7bdat"
+)
 rounding_r <- readRDS("comparisons-data/results/rounding_r.rds")
 
 sas_session
@@ -48,7 +52,10 @@ diff_kind <- function(sas, r) {
   kind[is.na(sas) & !is.na(r)] <- "missing_sas"
   kind[!is.na(sas) & is.na(r)] <- "missing_r"
   kind[same_value(sas, r)] <- "agree"
-  factor(kind, levels = c("agree", "ulp", "rounding", "missing_sas", "missing_r"))
+  factor(
+    kind,
+    levels = c("agree", "ulp", "rounding", "missing_sas", "missing_r")
+  )
 }
 
 # ------------------------------------------------------------------------------
@@ -68,7 +75,12 @@ funs_cmp <-
 funs_agreement <-
   funs_cmp |>
   count(fun, r_method, kind) |>
-  pivot_wider(names_from = kind, values_from = n, values_fill = 0, names_expand = TRUE) |>
+  pivot_wider(
+    names_from = kind,
+    values_from = n,
+    values_fill = 0,
+    names_expand = TRUE
+  ) |>
   mutate(
     n = agree + ulp + rounding + missing_sas + missing_r,
     pct_agree = round(100 * agree / n, 2)
@@ -117,7 +129,12 @@ funs_key_by_set <-
   funs_cmp |>
   inner_join(key_pairs, by = c("fun", "r_method")) |>
   count(fun, r_method, case_set, kind) |>
-  pivot_wider(names_from = kind, values_from = n, values_fill = 0, names_expand = TRUE) |>
+  pivot_wider(
+    names_from = kind,
+    values_from = n,
+    values_fill = 0,
+    names_expand = TRUE
+  ) |>
   arrange(fun, r_method, case_set)
 
 # A few disagreements per key pairing, for the write-up
@@ -167,7 +184,10 @@ sas_errors_onearg <-
 probe_bases <-
   cases |>
   filter(probe_kind == "base") |>
-  inner_join(args |> select(probe_unit_id = arg_id, unit_expr = expr), by = "probe_unit_id") |>
+  inner_join(
+    args |> select(probe_unit_id = arg_id, unit_expr = expr),
+    by = "probe_unit_id"
+  ) |>
   select(base_case_id = case_id, case_set, base_expr = expr, h = x, unit_expr)
 
 probes <-
@@ -349,7 +369,16 @@ fmt_agreement <-
 
 fmt_agreement_by_set <-
   fmt_cmp |>
-  filter(r_method %in% c("sprintf", "exact_bin_even", "exact_bin_away", "exact_dec_away", "segue_sas_format")) |>
+  filter(
+    r_method %in%
+      c(
+        "sprintf",
+        "exact_bin_even",
+        "exact_bin_away",
+        "exact_dec_away",
+        "segue_sas_format"
+      )
+  ) |>
   group_by(decimalconv, r_method, case_set) |>
   summarise(n = n(), n_differ = sum(!agree), .groups = "drop") |>
   pivot_wider(
@@ -362,7 +391,8 @@ fmt_agreement_by_set <-
 fmt_examples <-
   fmt_cmp |>
   filter(
-    r_method %in% c("sprintf", "exact_bin_even", "exact_dec_away", "segue_sas_format"),
+    r_method %in%
+      c("sprintf", "exact_bin_even", "exact_dec_away", "segue_sas_format"),
     case_set %in% c("special", "grid_3dp"),
     !agree
   ) |>
@@ -482,7 +512,12 @@ parse_cmp <-
 parse_summary <-
   parse_cmp |>
   count(method, kind) |>
-  pivot_wider(names_from = kind, values_from = n, values_fill = 0, names_expand = TRUE) |>
+  pivot_wider(
+    names_from = kind,
+    values_from = n,
+    values_fill = 0,
+    names_expand = TRUE
+  ) |>
   arrange(method)
 
 parse_wrong <-
@@ -546,7 +581,10 @@ rounding_compare <- list(
   r_session = rounding_r$session
 )
 
-saveRDS(rounding_compare, file = "comparisons-data/results/rounding_compare.rds")
+saveRDS(
+  rounding_compare,
+  file = "comparisons-data/results/rounding_compare.rds"
+)
 
 # ------------------------------------------------------------------------------
 

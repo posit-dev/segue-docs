@@ -15,11 +15,13 @@ for (i in 1:num_sim) {
   sim_exp <- sim_skewed_data(200)
 
   wilcoxon_strata_2_sided <-
-    numeric_rank_test(y_1,
-                      group = x,
-                      strata = z,
-                      data = sim_exp,
-                      method = "wilcoxon_stratified") |>
+    numeric_rank_test(
+      y_1,
+      group = x,
+      strata = z,
+      data = sim_exp,
+      method = "wilcoxon_stratified"
+    ) |>
     tidy() |>
     mutate(
       seed = i,
@@ -75,11 +77,13 @@ for (i in 1:num_sim) {
   sim_exp <- sim_skewed_data(200, decimals = 1)
 
   wilcoxon_strata_2_sided <-
-    numeric_rank_test(y_1,
-                      group = x,
-                      strata = z,
-                      data = sim_exp,
-                      method = "wilcoxon_stratified") |>
+    numeric_rank_test(
+      y_1,
+      group = x,
+      strata = z,
+      data = sim_exp,
+      method = "wilcoxon_stratified"
+    ) |>
     tidy() |>
     mutate(
       seed = i,
@@ -135,8 +139,14 @@ wilcoxon_strata_r <- wilcoxon_strata_r |> mutate(language = "r")
 wilcoxon_strata_si <- session_info()
 wilcoxon_strata_si
 
-saveRDS(wilcoxon_strata_r, file = "comparisons-data/results/nrt_wilcoxon_strata_r.rds")
-saveRDS(wilcoxon_strata_si, file = "comparisons-data/results/nrt_wilcoxon_strata_si.rds")
+saveRDS(
+  wilcoxon_strata_r,
+  file = "comparisons-data/results/nrt_wilcoxon_strata_r.rds"
+)
+saveRDS(
+  wilcoxon_strata_si,
+  file = "comparisons-data/results/nrt_wilcoxon_strata_si.rds"
+)
 
 # ------------------------------------------------------------------------------
 

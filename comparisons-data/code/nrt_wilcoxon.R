@@ -33,7 +33,12 @@ for (i in 1:num_sim) {
       digits = 10
     )
   wilcoxon_2_greater <-
-    numeric_rank_test(y_1, group = x, data = sim_exp, alternative = "greater") |>
+    numeric_rank_test(
+      y_1,
+      group = x,
+      data = sim_exp,
+      alternative = "greater"
+    ) |>
     tidy() |>
     mutate(
       seed = i,
@@ -42,7 +47,12 @@ for (i in 1:num_sim) {
       digits = 10
     )
   wilcoxon_r <-
-    bind_rows(wilcoxon_r, wilcoxon_2_sided, wilcoxon_2_lesser, wilcoxon_2_greater)
+    bind_rows(
+      wilcoxon_r,
+      wilcoxon_2_sided,
+      wilcoxon_2_lesser,
+      wilcoxon_2_greater
+    )
 }
 
 # ------------------------------------------------------------------------------
@@ -70,7 +80,12 @@ for (i in 1:num_sim) {
       digits = 1
     )
   wilcoxon_2_greater <-
-    numeric_rank_test(y_1, group = x, data = sim_exp, alternative = "greater") |>
+    numeric_rank_test(
+      y_1,
+      group = x,
+      data = sim_exp,
+      alternative = "greater"
+    ) |>
     tidy() |>
     mutate(
       seed = i,
@@ -79,7 +94,12 @@ for (i in 1:num_sim) {
       digits = 1
     )
   wilcoxon_r <-
-    bind_rows(wilcoxon_r, wilcoxon_2_sided, wilcoxon_2_lesser, wilcoxon_2_greater)
+    bind_rows(
+      wilcoxon_r,
+      wilcoxon_2_sided,
+      wilcoxon_2_lesser,
+      wilcoxon_2_greater
+    )
 }
 
 # ------------------------------------------------------------------------------
@@ -97,4 +117,3 @@ saveRDS(wilcoxon_si, file = "comparisons-data/results/nrt_wilcoxon_si.rds")
 if (!interactive()) {
   q("no")
 }
-

@@ -24,8 +24,7 @@ nrt_wilcoxon_strata_compare <-
     names_from = language,
     values_from = p.value
   ) |>
-  mutate(tol_abs = r - sas,
-         tol_abs_log = log10(r) - log10(sas))
+  mutate(tol_abs = r - sas, tol_abs_log = log10(r) - log10(sas))
 
 
 signif(range(nrt_wilcoxon_strata_compare$tol_abs), 2)
@@ -46,5 +45,3 @@ session_info()
 if (!interactive()) {
   q("no")
 }
-
-

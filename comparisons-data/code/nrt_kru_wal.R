@@ -15,10 +15,12 @@ for (i in 1:num_sim) {
   sim_exp <- sim_skewed_data(200)
 
   kru_wal_2_sided <-
-    numeric_rank_test(y_2,
-                      group = z,
-                      data = sim_exp,
-                      method = "kruskal_wallis") |>
+    numeric_rank_test(
+      y_2,
+      group = z,
+      data = sim_exp,
+      method = "kruskal_wallis"
+    ) |>
     tidy() |>
     mutate(
       seed = i,
@@ -38,10 +40,12 @@ for (i in 1:num_sim) {
   sim_exp <- sim_skewed_data(200, decimals = 1)
 
   kru_wal_2_sided <-
-    numeric_rank_test(y_2,
-                      group = z,
-                      data = sim_exp,
-                      method = "kruskal_wallis") |>
+    numeric_rank_test(
+      y_2,
+      group = z,
+      data = sim_exp,
+      method = "kruskal_wallis"
+    ) |>
     tidy() |>
     mutate(
       seed = i,

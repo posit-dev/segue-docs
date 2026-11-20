@@ -9,8 +9,6 @@ library(lubridate)
 
 # ------------------------------------------------------------------------------
 
-time_stamp <- now()
-
 cases <-
   crossing(
     events = 1:50,
@@ -60,20 +58,17 @@ for (i in seq_len(nrow(conditions))) {
 
 bpt_score_r <-
   bpt_score_r |>
-  mutate(
-    language = "r",
-    time_stamp = time_stamp
-  )
+  mutate(language = "r")
 
 # ------------------------------------------------------------------------------
 
-# The rds file keeps the doubles bit-for-bit. A CSV is not used because
-# parsing decimal text back into R is not always correctly rounded.
 saveRDS(bpt_score_r, file = "comparisons-data/results/bpt_score_r.rds")
 
 # ------------------------------------------------------------------------------
 
-session_info()
+bpt_score_si <- session_info()
+bpt_score_si
+saveRDS(bpt_score_si, file = "comparisons-data/results/bpt_score_si.rds")
 
 # ------------------------------------------------------------------------------
 
