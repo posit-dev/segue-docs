@@ -8,7 +8,10 @@ The R code runs when the site is built, so you need R with segue installed:
 
 ```r
 pak::pak("posit-dev/segue")
-install.packages(c("dplyr", "tidyr", "ggplot2", "knitr", "haven"))
+install.packages(
+  c("cli", "covr", "downlit", "gt", "haven", "knitr", "modeldata", 
+    "pkgsite", "remotes", "segue", "tidyverse")
+)
 ```
 
 Then, from this folder:
@@ -24,14 +27,6 @@ quarto preview
 ```
 
 Results are frozen in `_freeze/` (`freeze: auto`), so a page re-runs only when its source changes.
-
-## Data
-
-`data/` holds the SAS results that each page compares against. They come from the private `r-to-sas-comparisons` repository. To refresh them, clone that repository next to this one and run:
-
-```bash
-Rscript data-raw/prepare-data.R ../r-to-sas-comparisons
-```
 
 ## Reference pages
 
@@ -78,46 +73,45 @@ What controls the output:
 
 When segue gains a new exported function, add its `.qmd` file to a section under `contents` and to the reference sidebar. Functions marked `@keywords internal` are skipped.
 
+## Test coverage
+
+`coverage.qmd` shows segue's test coverage, overall and per file, with a [covr](https://covr.r-lib.org/) report for each line. The numbers are computed here, not read from Codecov. You need covr 4.0.0 or later.
+
+Then, from this folder, pass a branch, tag, or commit SHA of `posit-dev/segue` (the default is `main`):
+
+```bash
+Rscript _coverage/build.R
+Rscript _coverage/build.R v0.1.0
+Rscript _coverage/build.R 4c9dddd
+Rscript _coverage/build.R --local ../segue   # a local working tree
+```
+
+The script exports that commit from `_packages/segue` into a temporary folder (so the checkout used by `_pkgsite/build.R` doesn't change), installs segue's dependencies, and runs `covr::package_coverage()`. It writes:
+
+| Output | Contents |
+|---|---|
+| `data/coverage.rds` | The covr object, the ref and SHA, versions, and a per-file summary |
+| `assets/coverage-badge.svg` | Badge for the whole package |
+| `assets/coverage/<file>.svg` | One badge per file in segue's `R/` folder, e.g. `assets/coverage/sas_round.svg` |
+
+Then render `coverage.qmd` again. A badge can be used on any page, e.g. `![](../assets/coverage/sas_round.svg)` on a comparison page.
+
 ## Links to function documentation
 
 After each render, `_post-render.R` runs [downlit](https://downlit.r-lib.org/) on the new HTML files. It turns R function names in code blocks and inline code, such as `sas_round()`, into links:
 
 - segue functions link to this site's `reference/` pages, with paths relative to each page, so the links work on Posit Connect and in a local preview.
-- Functions from other packages link to their published documentation, for example `round()` to rdrr.io and `haven::read_sas()` to the haven site. Finding those links needs an internet connection during the render.
+- Functions from other packages link to their published documentation, for example `round()` to rdrr.io and `haven::read_sas()` to the haven site. Finding those links requires an internet connection during rendering.
 - SAS code is not changed.
-- Links to segue functions that have no reference page, such as `exact_binom_test_sas()` (marked `@keywords internal`), are removed and the text is kept.
+- Links to segue functions that have no reference page, such as `exact_binom_test_sas()` (marked `@keywords internal`), are removed, and the text is kept.
 
-Quarto runs the script for you because of `post-render` in `_quarto.yml`. It needs downlit (`install.packages("downlit")`); without it, the script prints a message and the site is left without links. To add the links to an existing `_site` folder by hand, from this folder:
+Quarto runs the script for you because of `post-render` in `_quarto.yml`. It needs downlit (`install.packages("downlit")`); without it, the script prints a message, and the site is left without links. To add the links to an existing `_site` folder by hand, from this folder:
 
 ```bash
 Rscript _post-render.R
 ```
 
 When Quarto lists no new files, the script processes every HTML file in `_site`.
-
-## Add a comparison
-
-1. Add the SAS results to `data-raw/prepare-data.R` and run it.
-2. Copy one of the pages in `comparisons/`. Fill in the front matter: `sas`, `r`, `agreement`, `agreement-label` and `order` feed the comparison lists.
-3. Add the page to the sidebar in `_quarto.yml`.
-
-Put SAS and R code side by side with:
-
-````markdown
-::: {.translation}
-::: {.pane .sas what="PROC FREQ"}
-```sas
-proc freq data=trial; ... run;
-```
-:::
-
-::: {.pane .r what="segue"}
-```{r}
-bin_prop_test(...)
-```
-:::
-:::
-````
 
 ## Files
 
@@ -129,5 +123,6 @@ bin_prop_test(...)
 | `comparisons/_rows.ejs` | Template for the comparison lists |
 | `_post-render.R` | Adds downlit links to the rendered pages |
 | `_pkgsite/` | Templates and build script for the reference pages |
+| `_coverage/build.R` | Computes segue's test coverage and badges |
 | `R/setup.R` | Plot theme and table helpers used by every page |
 | `styles.scss` | Site theme |

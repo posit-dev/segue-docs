@@ -57,6 +57,8 @@ website:
         href: reference/index.qmd
       - text: "Methodology"
         href: methodology.qmd
+      - text: "Test Coverage"
+        href: coverage.qmd
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue
