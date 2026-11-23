@@ -1,4 +1,4 @@
-/* ROUNDING_SEGUE_SAS VERSION 2026-11-19.1 */
+/* ROUNDING_SEGUE_SAS VERSION 2026-11-23.1 */
 
 /*
   SAS ROUND(), ROUNDE() and ROUNDZ() for the test cases of segue's
@@ -27,7 +27,7 @@
   the test fixture sas-results.csv.
 */
 
-%let program_version = 2026-11-19.1;
+%let program_version = 2026-11-23.1;
 %put NOTE: rounding_segue_sas.sas version &program_version;
 
 /* Close all ODS destinations so batch runs do not write an HTML results file */
@@ -623,10 +623,18 @@ data res.rounding_segue_sas;
        program_version sysvlong;
 run;
 
-/* Row count and number of missing results, for the log (expect 1620 rows) */
-proc sql;
+/* Row count and number of missing results, for the log (expect 1620 rows).
+   PUT them, since all ODS destinations are closed and a printed SELECT would
+   only raise "No output destinations active". */
+proc sql noprint;
+  create table _counts as
   select fun, count(*) as n, sum(missing(result)) as n_missing,
          sum(err) as n_err
     from res.rounding_segue_sas
     group by fun;
 quit;
+
+data _null_;
+  set _counts;
+  put fun= n= n_missing= n_err=;
+run;

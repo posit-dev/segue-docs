@@ -7,13 +7,13 @@ This comparison supports `sas_round()` and `sas_format()` in segue (PR branch `s
 | file | what it does |
 |---|---|
 | `code/rounding_sas.sas` | SAS program; writes the six `results/rounding_*_sas.sas7bdat` data sets |
-| `code/rounding_sas.log` | SAS log of the run used here |
-| `code/rounding_segue_sas.sas` | SAS `ROUND()`, `ROUNDE()`, `ROUNDZ()` on the 540 cases of segue's `tests/testthat/fixtures/sas-round/cases.csv` (embedded as hex datalines, from segue commit `88db420`); writes `results/rounding_segue_sas.sas7bdat`. segue's `make-sas-observed.R` turns its `ROUND()` rows into the fixture `sas-results.csv`. Not run yet. |
+| `results/rounding_sas.log` | SAS log of the run used here |
+| `code/rounding_segue_sas.sas` | SAS `ROUND()`, `ROUNDE()`, `ROUNDZ()` on the 540 cases of segue's `tests/testthat/fixtures/sas-round/cases.csv` (embedded as hex datalines, from segue commit `88db420`); writes `results/rounding_segue_sas.sas7bdat`. segue's `make-sas-observed.R` turns its `ROUND()` rows into the fixture `sas-results.csv`. Log in `results/rounding_segue_sas.log`. |
 | `code/rounding_helpers.R` | shared helpers: hex/double conversion, exact decimal and rational rounding with gmp |
 | `code/rounding_r.R` | R results on the same doubles → `results/rounding_r.rds` |
-| `code/rounding_compare.R` | joins SAS and R, summarises → `results/rounding_compare.rds` and `code/rounding_compare.Rout` |
+| `code/rounding_compare.R` | joins SAS and R, summarises → `results/rounding_compare.rds` and `results/rounding_compare.Rout` |
 
-To rerun the R side, from the repo root: `R CMD BATCH --no-save code/rounding_r.R code/rounding_r.Rout`, then the same for `code/rounding_compare.R`. `rounding_r.R` loads segue with `pkgload::load_all("~/github/segue")`, so it uses whatever is checked out there.
+To rerun everything, from the repo root: `make rounding`. This runs both SAS programs on SAS Viya through vsub (see the top of the `Makefile`), then `rounding_r.R` and `rounding_compare.R`, writing logs and `.Rout` files to `results/`. `rounding_r.R` loads segue with `pkgload::load_all("~/github/segue")`, so it uses whatever is checked out there.
 
 ## Versions
 

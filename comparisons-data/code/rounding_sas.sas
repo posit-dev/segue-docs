@@ -1,4 +1,4 @@
-/* ROUNDING_SAS VERSION 2026-11-19.1 */
+/* ROUNDING_SAS VERSION 2026-11-23.1 */
 
 /*
   Rounding behaviour in SAS, for comparison with R.
@@ -62,7 +62,7 @@
   special missing values as tagged NAs.
 */
 
-%let program_version = 2026-11-19.1;
+%let program_version = 2026-11-23.1;
 %put NOTE: rounding_sas.sas version &program_version;
 
 /* Close all ODS destinations so batch runs do not write an HTML results file */
@@ -500,7 +500,7 @@ run;
    default DECIMALCONV= setting
 --------------------------------------------------------------------------- */
 
-proc sql;
+proc sql noprint;
   create table args as
   select s.arg_id,
          s.role,
@@ -882,15 +882,15 @@ run;
 filename litcase clear;
 filename litarg clear;
 
-/* Row counts, for the log */
-proc sql;
-  select 'cases'   as table, count(*) as n from res.rounding_cases_sas
-  union all
-  select 'args',    count(*) from res.rounding_args_sas
-  union all
-  select 'funs',    count(*) from res.rounding_funs_sas
-  union all
-  select 'formats', count(*) from res.rounding_formats_sas
-  union all
-  select 'parse',   count(*) from res.rounding_parse_sas;
-quit;
+/* Row counts, for the log. PUT them, since all ODS destinations are closed
+   and a printed SELECT would only raise "No output destinations active". */
+data _null_;
+  length table $ 32;
+  do table = 'rounding_cases_sas', 'rounding_args_sas', 'rounding_funs_sas',
+             'rounding_formats_sas', 'rounding_parse_sas';
+    dsid = open(cats('res.', table));
+    n = attrn(dsid, 'nlobs');
+    rc = close(dsid);
+    put table= n=;
+  end;
+run;

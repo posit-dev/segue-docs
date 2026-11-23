@@ -1,4 +1,4 @@
-/* NRT_WILCOXON_STRATA_SAS VERSION 2026-11-19.3 */
+/* NRT_WILCOXON_STRATA_SAS VERSION 2026-11-23.1 */
 
 /*
   SAS version of nrt_wilcoxon_strata.R: stratified Wilcoxon
@@ -35,7 +35,7 @@
                                 versions and settings
 */
 
-%let program_version = 2026-11-19.3;
+%let program_version = 2026-11-23.1;
 %put NOTE: nrt_wilcoxon_strata_sas.sas version &program_version;
 
 /* Close all ODS destinations so batch runs do not write an HTML results file */
@@ -142,7 +142,7 @@ run;
 proc freq data=sims noprint;
   by descending digits seed;
   tables z*x*y_1 / cmh2 scores=modridit;
-  output out=ve cmh;
+  output out=ve cmhrms;
 run;
 
 data results;

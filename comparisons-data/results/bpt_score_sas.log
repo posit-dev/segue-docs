@@ -1,0 +1,400 @@
+35   /*
+36     Score test of a proportion (PROC FREQ default asymptotic binomial test, which
+37     uses the null-hypothesis variance) for every events/total combination, null
+38     value, and alternative, using PROC FREQ for every test.
+39   */
+40   
+41   /* Close all ODS destinations so batch runs do not write an HTML results file */
+42   ods _all_ close;
+43   
+44   /* Allow R-style variable names such as p.value in the saved results */
+45   options validvarname=any;
+46   
+47   /* res aliases WORK; vsub downloads res.* into comparisons-data/results
+48      before the session ends */
+49   libname res "%sysfunc(pathname(work))";
+NOTE: Libref RES refers to the same physical library as WORK.
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: 
+      /opt/sas/viya/config/var/tmp/compsrv/default/c4416908-3564-49f9-b637-bfe89f5a1c6e/SAS_workDB050000016C_sas-compute-server-854f
+      192d-f4f7-413e-8926-7628c061c4dc-3556
+50   
+51   /* ---------------------------------------------------------------------------
+52      Test cases: events 1:50, totals 2:50, events <= totals
+53   --------------------------------------------------------------------------- */
+54   
+55   data cases;
+56     do events = 1 to 50;
+57       do totals = 2 to 50;
+58         if events <= totals then do;
+59           id + 1;
+60           output;
+61         end;
+62       end;
+63     end;
+64   run;
+
+NOTE: The data set WORK.CASES has 1274 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+65   
+66   /* Full data set: one row per observation */
+67   data long;
+68     set cases;
+69     length resp $1;
+70     do i = 1 to totals;
+71       if i <= events then resp = "a";
+72       else resp = "b";
+73       output;
+74     end;
+75     keep id resp;
+76   run;
+
+NOTE: There were 1274 observations read from the data set WORK.CASES.
+NOTE: The data set WORK.LONG has 42924 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+77   
+78   /* ---------------------------------------------------------------------------
+79      One PROC FREQ run per (null value, alternative) condition
+80   --------------------------------------------------------------------------- */
+81   
+82   %macro run_freq(p, alt, pvar);
+83     proc freq data=long noprint;
+84       by id;
+85       tables resp / binomial(p=&p level="a");
+86       output out=_one binomial;
+87     run;
+88   
+89     data _one;
+90       length alternative $9;
+91       set _one;
+92       alternative = "&alt";
+93       p           = &p;
+94       p_value     = &pvar;
+95       estimate    = _bin_;
+96       statistic   = z_bin;
+97       keep id estimate statistic p_value alternative p;
+98     run;
+99   
+100    proc append base=freq_all data=_one force;
+101    run;
+102  %mend run_freq;
+103  
+104  proc datasets library=work nolist;
+105    delete freq_all;
+106  quit;
+
+NOTE: The file WORK.FREQ_ALL (memtype=DATA) was not found, but appears on a DELETE statement.
+NOTE: PROCEDURE DATASETS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+107  
+108  %macro run_all;
+109    %local i j;
+110    %let ps   = 0.01 0.25 0.50;
+111    %let alts = two.sided less greater;
+112    %let vars = p2_bin pl_bin pr_bin;
+113    %do i = 1 %to 3;
+114      %do j = 1 %to 3;
+115        %run_freq(%scan(&ps, &i, %str( )),
+116                  %scan(&alts, &j, %str( )),
+117                  %scan(&vars, &j, %str( )));
+118      %end;
+119    %end;
+120  %mend run_all;
+121  
+122  %run_all;
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: BASE data set does not exist. DATA file is being copied to BASE file.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK.FREQ_ALL has 1274 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 2548 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 3822 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 5096 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 6370 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 7644 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 8918 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 10192 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 42924 observations read from the data set WORK.LONG.
+NOTE: The data set WORK._ONE has 1274 observations and 14 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: The data set WORK._ONE has 1274 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._ONE to WORK.FREQ_ALL.
+NOTE: There were 1274 observations read from the data set WORK._ONE.
+NOTE: 1274 observations added.
+NOTE: The data set WORK.FREQ_ALL has 11466 observations and 6 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+123  
+124  /* ---------------------------------------------------------------------------
+125     Attach the case information
+126  --------------------------------------------------------------------------- */
+127  
+128  proc sql;
+129    create table results as
+130    select f.estimate,
+131           f.statistic,
+132           f.p_value,
+133           f.alternative,
+134           c.events as num_events,
+135           c.totals as num_total,
+136           f.p
+137    from freq_all as f
+138    inner join cases as c on f.id = c.id
+139    order by f.p, f.alternative, c.totals, c.events;
+NOTE: Table WORK.RESULTS created, with 11466 rows and 7 columns.
+
+140  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+141  
+142  /* ---------------------------------------------------------------------------
+143     Save as a SAS data set (results/bpt_score_sas.sas7bdat)
+144  
+145     Numeric variables are stored as 8-byte doubles, so the values are kept
+146     bit-for-bit, and R can read them with haven::read_sas() without parsing
+147     any decimal text.
+148  --------------------------------------------------------------------------- */
+149  
+150  data res.bpt_score_sas;
+151    set results;
+152    length language $3;
+153    language = "sas";
+154    rename p_value = 'p.value'n;
+155  run;
+
+NOTE: There were 11466 observations read from the data set WORK.RESULTS.
+NOTE: The data set RES.BPT_SCORE_SAS has 11466 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+156  
+

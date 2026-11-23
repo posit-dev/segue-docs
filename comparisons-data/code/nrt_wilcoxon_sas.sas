@@ -1,4 +1,4 @@
-/* NRT_WILCOXON_SAS VERSION 2026-11-19.3 */
+/* NRT_WILCOXON_SAS VERSION 2026-11-23.1 */
 
 /*
   SAS version of nrt_wilcoxon.R: Wilcoxon rank-sum test of y_1
@@ -33,7 +33,7 @@
                          and settings
 */
 
-%let program_version = 2026-11-19.3;
+%let program_version = 2026-11-23.1;
 %put NOTE: nrt_wilcoxon_sas.sas version &program_version;
 
 /* Close all ODS destinations so batch runs do not write an HTML results file */

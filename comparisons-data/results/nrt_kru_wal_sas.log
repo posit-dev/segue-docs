@@ -1,0 +1,324 @@
+35   /* NRT_KRU_WAL_SAS VERSION 2026-11-23.1 */
+36   
+37   /*
+38     SAS version of nrt_kru_wal.R: Kruskal-Wallis test of y_2
+39     between the three levels of z.
+40   
+41     Bump the version above (and in %let program_version below) on every edit,
+42     so the log and the info data set show which revision produced the results.
+43   
+44     The data are simulated in R (PROC R) with the same code and seeds as the R
+45     script: for digits in 10 and 1, and seed i in 1:100, set.seed(i) is called
+46     right before sim_skewed_data(200, decimals = digits). The code of
+47     sim_skewed_data() is copied from code/sim_skewed_data.R.
+48   
+49     The test statistics and p-values are saved exactly as PROC NPAR1WAY reports
+50     them (OUTPUT WILCOXON); they are only relabeled:
+51   
+52       statistic = _KW_
+53       parameter = DF_KW
+54       p.value   = P_KW   (alternative = "two_sided")
+55   
+56     Output (written to comparisons-data/results via vsub)
+57     ------
+58     nrt_kru_wal_sas       same columns as kru_wal_r in
+59                           results/nrt_kru_wal_r.rds
+60                           (plus language = "sas")
+61     nrt_kru_wal_info_sas  one row: program, SAS, and R versions
+62                           and settings
+63   */
+64   
+65   %let program_version = 2026-11-23.1;
+66   %put NOTE: nrt_kru_wal_sas.sas version &program_version;
+NOTE: nrt_kru_wal_sas.sas version 2026-11-23.1
+67   
+68   /* Close all ODS destinations so batch runs do not write an HTML results file */
+69   ods _all_ close;
+70   
+71   /* Allow R-style variable names such as p.value in the saved results */
+72   options validvarname=any;
+73   
+74   /* res aliases WORK; vsub downloads res.* into comparisons-data/results
+75      before the session ends */
+76   libname res "%sysfunc(pathname(work))";
+NOTE: Libref RES refers to the same physical library as WORK.
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: 
+      /opt/sas/viya/config/var/tmp/compsrv/default/d4d9c91d-699a-4cfe-bcbf-de109ff7c939/SAS_work47C70000017A_sas-compute-server-7005
+      ea32-f15e-4870-8ec1-2bf7ae0abcc0-3577
+77   
+78   %let num_sim = 100;
+79   %let sample_size = 200;
+80   
+81   /* ---------------------------------------------------------------------------
+82      Simulate the data in R
+83   --------------------------------------------------------------------------- */
+84   
+85   proc r;
+86   submit
+NOTE: R initialized.
+86 !       ;
+87   sim_skewed_data <-
+88     function(size = 100,
+89              x_shift = 3,
+90              z_shift = c(1, -1),
+91              seed = sample.int(10^5, 1),
+92              decimals = 10) {
+93       require(dplyr)
+94       res <- data.frame(x = rep_len(LETTERS[1:2], size), z = rep_len(letters[1:3], size))
+95       res$x <- factor(res$x)
+96       res$z <- factor(res$z)
+97   
+98       rate_x <- if_else(res$x == "A", 3, 3 + x_shift)
+99       rate_z <- case_when(res$z == "a" ~ 3 + z_shift[1],
+100                          res$z == "b" ~ 3 + z_shift[2],
+101                          TRUE ~ 3)
+102      res$y_1 <- round(rexp(size, rate_x), digits = decimals)
+103      res$y_2 <- round(rexp(size, rate_z), digits = decimals)
+104      res$y_3 <- round(rexp(size, rate_x + rate_z - 3), digits = decimals)
+105  
+106      res
+107    }
+108  
+109  num_sim <- 100
+110  sims <- NULL
+111  for (digits in c(10, 1)) {
+112    for (i in 1:num_sim) {
+113      set.seed(i)
+114      dat <- sim_skewed_data(200, decimals = digits)
+115      dat$x <- as.character(dat$x)
+116      dat$z <- as.character(dat$z)
+117      dat$seed <- i
+118      dat$digits <- digits
+119      dat$row <- seq_len(nrow(dat))
+120      sims <- rbind(sims, dat)
+121    }
+122  }
+123  
+124  r_info <- data.frame(
+125    r_version = R.version.string,
+126    r_platform = R.version$platform,
+127    r_rng_kind = paste(RNGkind(), collapse = " "),
+128    dplyr_version = as.character(packageVersion("dplyr")),
+129    sim_skewed_data_code = paste(deparse(sim_skewed_data), collapse = "\n")
+130  )
+131  
+132  df2sd(sims, "work.sims")
+133  df2sd(r_info, "work.r_info")
+134  endsubmit;
+135  run;
+
+136  options nonotes varlenchk=nowarn;
+          libname _I9611 parquet '/tmp/Rtmp6eNyRt/';
+
+136!                                                                                                  data work.sims;
+
+136! length x $1 z $1 ;
+            set _I9611.sims;
+          run;
+          libname _I9611 clear;
+
+          filename _rmfile
+136! '/tmp/Rtmp6eNyRt//sims.parquet';
+          data _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+
+136!    options notes varlenchk=warn;
+%put NOTE: Character variable lengths adjusted to match maximum observed values in the R data
+136! frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+137  options nonotes varlenchk=nowarn;
+          libname _I2746 parquet '/tmp/Rtmp6eNyRt/';
+
+137!                                                                                                  data work.r_info;
+
+137! length r_version $28 r_platform $19 r_rng_kind $36 dplyr_version $5 sim_skewed_data_code $635 ;
+            set _I2746.r_info;
+
+137!           run;
+          libname _I2746 clear;
+
+          filename _rmfile '/tmp/Rtmp6eNyRt//r_info.parquet';
+          data
+137! _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+          options notes varlenchk=warn;
+%put NOTE:
+137! Character variable lengths adjusted to match maximum observed values in the R data frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+Loading required package: dplyr
+Attaching package: ‘dplyr’
+The following objects are masked from ‘package:stats’:
+    filter, lag
+The following objects are masked from ‘package:base’:
+    intersect, setdiff, setequal, union
+[df2sd] SUCCESS: R data frame (40000 x 8) exported to SAS dataset work.sims
+[df2sd] SUCCESS: R data frame (1 x 5) exported to SAS dataset work.r_info
+NOTE: PROCEDURE R used (Total process time):
+      real time           2.16 seconds
+      cpu time            0.15 seconds
+      
+
+138  
+139  /* R's loops run digits = 10 first, then digits = 1 */
+140  proc sort data=sims;
+141    by descending digits seed row;
+142  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.SIMS has 40000 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+143  
+144  proc sql noprint;
+145    select count(*) into :n_rows_sims trimmed from sims;
+146  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+147  
+148  %put NOTE: &n_rows_sims rows received from R (expected 40000);
+NOTE: 40000 rows received from R (expected 40000)
+149  
+150  /* ---------------------------------------------------------------------------
+151     Group means of y_2 (mean_z_a, mean_z_b, mean_z_c)
+152  --------------------------------------------------------------------------- */
+153  
+154  proc means data=sims noprint nway;
+155    by descending digits seed;
+156    class z;
+157    var y_2;
+158    output out=means_long mean=mean_y;
+159  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.MEANS_LONG has 600 observations and 6 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+160  
+161  proc transpose data=means_long out=means(drop=_name_) prefix=mean_z_;
+162    by descending digits seed;
+163    id z;
+164    var mean_y;
+165  run;
+
+NOTE: There were 600 observations read from the data set WORK.MEANS_LONG.
+NOTE: The data set WORK.MEANS has 200 observations and 5 variables.
+NOTE: PROCEDURE TRANSPOSE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+166  
+167  /* ---------------------------------------------------------------------------
+168     Kruskal-Wallis test
+169  --------------------------------------------------------------------------- */
+170  
+171  proc npar1way data=sims wilcoxon noprint;
+172    by descending digits seed;
+173    class z;
+174    var y_2;
+175    output out=kw wilcoxon;
+176  run;
+
+NOTE: The data set WORK.KW has 200 observations and 6 variables.
+NOTE: PROCEDURE NPAR1WAY used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+177  
+178  data results;
+179    length method $40 alternative $9;
+180    merge kw means;
+181    by descending digits seed;
+182    method = "Kruskal-Wallis";
+183    alternative = "two_sided";
+184    statistic = _kw_;
+185    parameter = df_kw;
+186    p_value = p_kw;
+187    keep statistic parameter p_value method alternative seed mean_z_a mean_z_b
+188         mean_z_c digits;
+189  run;
+
+NOTE: There were 200 observations read from the data set WORK.KW.
+NOTE: There were 200 observations read from the data set WORK.MEANS.
+NOTE: The data set WORK.RESULTS has 200 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+190  
+191  /* Column order of the R results */
+192  proc sql;
+193    create table res.nrt_kru_wal_sas as
+194    select statistic, parameter, p_value as 'p.value'n, method, alternative,
+195           seed, mean_z_a, mean_z_b, mean_z_c, digits, "sas" as language
+196    from results;
+NOTE: Table RES.NRT_KRU_WAL_SAS created, with 200 rows and 11 columns.
+
+197  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+198  
+199  /* ---------------------------------------------------------------------------
+200     Program, SAS, and R information
+201  --------------------------------------------------------------------------- */
+202  
+203  data sas_info;
+204    length program $64 program_version $32 sysvlong $64 sysver $16
+205           sysscp $32 sysscpl $64 syshostinfolong $256 encoding $32
+206           decimalconv $32 procedures $256 digits_values $16;
+207    program         = "nrt_kru_wal_sas.sas";
+208    program_version = "&program_version";
+209    sysvlong        = symget('sysvlong');
+210    sysver          = symget('sysver');
+211    sysscp          = symget('sysscp');
+212    sysscpl         = symget('sysscpl');
+213    syshostinfolong = symget('syshostinfolong');
+214    encoding        = symget('sysencoding');
+215    decimalconv     = getoption('decimalconv');
+216    procedures      = "PROC NPAR1WAY WILCOXON, OUTPUT WILCOXON " ||
+217                      "(Kruskal-Wallis); PROC MEANS for group means";
+218    num_sim         = &num_sim;
+219    sample_size     = &sample_size;
+220    digits_values   = "10 1";
+221    n_rows_sims     = &n_rows_sims;
+222    run_datetime    = datetime();
+223    format run_datetime datetime20.;
+224  run;
+
+NOTE: The data set WORK.SAS_INFO has 1 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+225  
+226  data res.nrt_kru_wal_info_sas;
+227    merge sas_info r_info;
+228  run;
+
+NOTE: There were 1 observations read from the data set WORK.SAS_INFO.
+NOTE: There were 1 observations read from the data set WORK.R_INFO.
+NOTE: The data set RES.NRT_KRU_WAL_INFO_SAS has 1 observations and 20 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+229  
+

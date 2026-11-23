@@ -1,0 +1,1312 @@
+35   /* ROUNDING_SAS VERSION 2026-11-23.1 */
+36   
+37   /*
+38     Rounding behaviour in SAS, for comparison with R.
+39   
+40     Bump the version above (and in %let program_version below) on every edit,
+41     so the log and rounding_session_sas show which revision produced the
+42     results.
+43   
+44     What is tested
+45     --------------
+46     1. Functions, evaluated in a DATA step:
+47          ROUND(x, unit), ROUNDE(x, unit), ROUNDZ(x, unit)
+48          ROUND(x), ROUNDE(x), ROUNDZ(x)          (one-argument forms)
+49          INT, INTZ, FLOOR, FLOORZ, CEIL, CEILZ, FUZZ
+50          TRUNC(x, length)                        (storage-length truncation)
+51     2. Formats, through PUTN(): w.d, BESTw., BESTDw., Ew., COMMA, DOLLAR,
+52        PERCENT, Z, NUMX, D, PVALUE, plus narrow widths that overflow.
+53     3. Decimal-to-binary conversion of the inputs themselves, both as
+54        compiled numeric literals and as text read with INPUT(, 32.).
+55     4. Formats and conversions are run under every DECIMALCONV= setting the
+56        session supports (COMPATIBLE and STDIEEE), because that option changes
+57        how SAS converts between binary and decimal.
+58   
+59     Test values
+60     -----------
+61     Note: SAS will not compile subnormal numeric literals (1e-310 and
+62     4.9e-324 give "ERROR 77-185: Invalid number conversion"), so those two
+63     values are made with INPUT() instead.
+64   
+65     special    : hand-picked edge cases (halfway values, binary-inexact
+66                  decimals, signed zero, subnormals, values near 2^52 and 2^53,
+67                  the largest double, IEEE Inf/NaN bit patterns, special
+68                  missing values, ...)
+69     grid_1dp   : every 1-decimal value in [-100, 100]
+70     grid_3dp   : every 3-decimal value in [-3, 3]
+71     grid_4dp   : every 4-decimal value in [0, 1]
+72     probe_half : halfway points (e.g. 2.675 with unit 0.01) and values that
+73                  are k ulps, or a tiny absolute / relative distance, away
+74                  from them; this locates the fuzz threshold of ROUND & co.
+75     probe_int  : the same probes around integers, for INT/FLOOR/CEIL/FUZZ
+76   
+77     Output (all written to comparisons-data/results via vsub)
+78     ------
+79     rounding_cases_sas    one row per test value (x, plus its exact bits)
+80     rounding_args_sas     one row per second argument (rounding unit or
+81                           TRUNC length)
+82     rounding_funs_sas     one row per (case, function, argument)
+83     rounding_formats_sas  one row per (case, DECIMALCONV setting, format);
+84                           skipped = 1 marks IEEE Inf/NaN under STDIEEE,
+85                           where PUTN() crashes SAS
+86     rounding_parse_sas    one row per (expression, DECIMALCONV setting,
+87                           method): how the decimal text became a double
+88     rounding_session_sas  SAS version, platform, and option settings
+89   
+90     Every numeric value is also stored as text with the HEX16. format, which
+91     writes the 64-bit IEEE 754 pattern (big-endian, e.g. 1 -> 3FF0000000000000).
+92     The doubles in a .sas7bdat file are already stored bit-for-bit, so the hex
+93     columns are an independent check. They show signed zero and +/-Inf bits.
+94     For missing values HEX16. writes the missing symbol ('.', 'A', '_'), not
+95     the bits, and the IEEE NaN bit pattern comes out blank; haven reads the
+96     special missing values as tagged NAs.
+97   */
+98   
+99   %let program_version = 2026-11-23.1;
+100  %put NOTE: rounding_sas.sas version &program_version;
+NOTE: rounding_sas.sas version 2026-11-23.1
+101  
+102  /* Close all ODS destinations so batch runs do not write an HTML results file */
+103  ods _all_ close;
+104  
+105  /* Set to NO if the files will not read in R (haven/ReadStat reads YES/CHAR). */
+106  %let compress = yes;
+107  
+108  /* res aliases WORK; vsub downloads res.* into comparisons-data/results
+109     before the session ends */
+110  libname res "%sysfunc(pathname(work))";
+NOTE: Libref RES refers to the same physical library as WORK.
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: 
+      /opt/sas/viya/config/var/tmp/compsrv/default/8d0021c1-3643-4183-b6cc-3db3edd5018c/SAS_work07C600000175_sas-compute-server-4a7b
+      a517-c6cc-42ca-8ca9-75c9fafa12c2-3565
+111  
+112  /* ---------------------------------------------------------------------------
+113     DECIMALCONV= settings to run
+114  --------------------------------------------------------------------------- */
+115  
+116  %let dc_orig = %sysfunc(getoption(decimalconv));
+117  
+118  %global dc_list dc_main;
+119  
+120  %macro dc_settings;
+121    %if %length(&dc_orig) = 0 %then %do;
+122      %let dc_list = UNSUPPORTED;
+123      %let dc_main = UNSUPPORTED;
+124    %end;
+125    %else %do;
+126      %let dc_list = COMPATIBLE STDIEEE;
+127      %let dc_main = %upcase(&dc_orig);
+128    %end;
+129  %mend dc_settings;
+130  
+131  %dc_settings;
+132  
+133  %macro set_dc(setting);
+134    %if &setting ne UNSUPPORTED %then %do;
+135      options decimalconv=&setting;
+136    %end;
+137  %mend set_dc;
+138  
+139  %put NOTE: DECIMALCONV settings to run: &dc_list (session default: &dc_main);
+NOTE: DECIMALCONV settings to run: COMPATIBLE STDIEEE (session default: COMPATIBLE)
+140  
+141  /* ---------------------------------------------------------------------------
+142     Test values: hand-picked edge cases
+143  
+144     Each EXPR is SAS code; it is compiled as a literal later on, so that the
+145     value is what a SAS user typing it would get.
+146  --------------------------------------------------------------------------- */
+147  
+148  data spec_special;
+149    length case_set $12 case_label $60 expr $200 probe_unit_expr $40;
+150    infile datalines dlm='|' truncover;
+151    /* $CHARw. keeps a lone '.' as text (plain $ reads it as blank) */
+152    input case_label :$char60. expr :$char200.;
+153    case_set = 'special';
+154  datalines;
+
+NOTE: Variable probe_unit_expr is uninitialized.
+NOTE: The data set WORK.SPEC_SPECIAL has 98 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+253  ;
+254  run;
+255  
+256  /* ---------------------------------------------------------------------------
+257     Test values: decimal grids, written as exact decimal text using integer
+258     arithmetic only (no SAS formatting of non-integers is involved)
+259  --------------------------------------------------------------------------- */
+260  
+261  data spec_grid;
+262    length case_set $12 case_label $60 expr $200 probe_unit_expr $40 sgn $1;
+263  
+264    /* 1 dp in [-100, 100] */
+265    case_set = 'grid_1dp';
+266    dp = 1;
+267    do k = -1000 to 1000;
+268      link make;
+269    end;
+270  
+271    /* 3 dp in [-3, 3] */
+272    case_set = 'grid_3dp';
+273    dp = 3;
+274    do k = -3000 to 3000;
+275      link make;
+276    end;
+277  
+278    /* 4 dp in [0, 1] */
+279    case_set = 'grid_4dp';
+280    dp = 4;
+281    do k = 0 to 10000;
+282      link make;
+283    end;
+284  
+285    stop;
+286  
+287  make:
+288    scale = 10**dp;
+289    a = abs(k);
+290    ip = int(a / scale);
+291    fp = a - ip * scale;
+292    sgn = '';
+293    if k < 0 then sgn = '-';
+294    expr = cats(sgn, ip, '.', putn(fp, cats('z', dp, '.')));
+295    case_label = cats(k, '/', scale);
+296    output;
+297    return;
+298  
+299    keep case_set case_label expr probe_unit_expr;
+300  run;
+
+NOTE: Variable probe_unit_expr is uninitialized.
+NOTE: The data set WORK.SPEC_GRID has 18003 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.02 seconds
+      
+
+301  
+302  /* ---------------------------------------------------------------------------
+303     Probe bases: a value and the rounding unit it is (or is not) halfway for.
+304     The unit text must match an entry in the argument list below.
+305  --------------------------------------------------------------------------- */
+306  
+307  data spec_probe;
+308    length case_set $12 case_label $60 expr $200 probe_unit_expr $40;
+309    infile datalines dlm='|' truncover;
+310    input case_set :$char12. expr :$char200. probe_unit_expr :$char40.;
+311    case_label = catx(' ', 'probe base', expr, 'unit', probe_unit_expr);
+312  datalines;
+
+NOTE: The data set WORK.SPEC_PROBE has 36 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+349  ;
+350  run;
+351  
+352  data case_spec;
+353    set spec_special spec_grid spec_probe;
+354    case_id = _n_;
+355  run;
+
+NOTE: There were 98 observations read from the data set WORK.SPEC_SPECIAL.
+NOTE: There were 18003 observations read from the data set WORK.SPEC_GRID.
+NOTE: There were 36 observations read from the data set WORK.SPEC_PROBE.
+NOTE: The data set WORK.CASE_SPEC has 18137 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+356  
+357  /* ---------------------------------------------------------------------------
+358     Second arguments: rounding units (ROUND/ROUNDE/ROUNDZ) and storage
+359     lengths (TRUNC). Invalid values (0, negative, missing, TRUNC lengths
+360     outside 3-8) are included on purpose; the _ERROR_ flag is recorded.
+361  --------------------------------------------------------------------------- */
+362  
+363  data arg_spec;
+364    length role $8 expr $40;
+365    infile datalines dlm='|' truncover;
+366    input role :$char8. expr :$char40.;
+367    arg_id = _n_;
+368  datalines;
+
+NOTE: The data set WORK.ARG_SPEC has 67 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+436  ;
+437  run;
+438  
+439  /* Which units are used for the grids (the special set uses all of them, and
+440     each probe uses its own unit) */
+441  
+442  data grid_units;
+443    length case_set $12 expr $40;
+444    infile datalines dlm='|' truncover;
+445    input case_set :$char12. expr :$char40.;
+446  datalines;
+
+NOTE: The data set WORK.GRID_UNITS has 8 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+455  ;
+456  run;
+457  
+458  /* ---------------------------------------------------------------------------
+459     Turn every expression into a double, two ways, under each DECIMALCONV=
+460     setting:
+461       literal : the text is compiled as SAS code (value = 2.675;)
+462       input   : the text is read with INPUT(text, 32.)
+463  --------------------------------------------------------------------------- */
+464  
+465  filename litcase temp;
+466  filename litarg temp;
+467  
+468  data _null_;
+469    set case_spec;
+470    file litcase lrecl=1000;
+471    length line $1000;
+472    line = cats('id=', case_id, '; value=', expr, '; output;');
+473    put line;
+474  run;
+
+NOTE: The file LITCASE is:
+      
+      Filename=/opt/sas/viya/config/var/tmp/compsrv/default/8d0021c1-3643-4183-b6cc-3db3edd5018c/SAS_work07C600000175_sas-compute-se
+      rver-4a7ba517-c6cc-42ca-8ca9-75c9fafa12c2-3565/#LN00009,
+      Owner Name=topepo,Group Name=users,
+      Access Permission=-rw-r--r--,
+      Last Modified=23Nov2026:18:55:27
+
+NOTE: 18137 records were written to the file LITCASE.
+      The minimum record length was 22.
+      The maximum record length was 55.
+NOTE: There were 18137 observations read from the data set WORK.CASE_SPEC.
+NOTE: DATA statement used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+475  
+476  data _null_;
+477    set arg_spec;
+478    file litarg lrecl=1000;
+479    length line $1000;
+480    line = cats('id=', arg_id, '; value=', expr, '; output;');
+481    put line;
+482  run;
+
+NOTE: The file LITARG is:
+      
+      Filename=/opt/sas/viya/config/var/tmp/compsrv/default/8d0021c1-3643-4183-b6cc-3db3edd5018c/SAS_work07C600000175_sas-compute-se
+      rver-4a7ba517-c6cc-42ca-8ca9-75c9fafa12c2-3565/#LN00010,
+      Owner Name=topepo,Group Name=users,
+      Access Permission=-rw-r--r--,
+      Last Modified=23Nov2026:18:55:27
+
+NOTE: 67 records were written to the file LITARG.
+      The minimum record length was 22.
+      The maximum record length was 55.
+NOTE: There were 67 observations read from the data set WORK.ARG_SPEC.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+483  
+484  proc datasets library=work nolist;
+485    delete parse_all fmt_all;
+486  quit;
+
+NOTE: The file WORK.PARSE_ALL (memtype=DATA) was not found, but appears on a DELETE statement.
+NOTE: The file WORK.FMT_ALL (memtype=DATA) was not found, but appears on a DELETE statement.
+NOTE: PROCEDURE DATASETS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+487  
+488  %macro parse_one(setting, role, code, spec, idvar);
+489    data _lit;
+490      length decimalconv $12 role $8 method $8 id value 8;
+491      retain decimalconv "&setting" role "&role" method 'literal';
+492      %include &code;
+493    run;
+494  
+495    data _inp;
+496      length decimalconv $12 role $8 method $8 id value 8;
+497      set &spec(keep=&idvar expr);
+498      decimalconv = "&setting";
+499      role = "&role";
+500      method = 'input';
+501      id = &idvar;
+502      value = input(strip(expr), ?? 32.);
+503      keep decimalconv role method id value;
+504    run;
+505  
+506    proc append base=parse_all data=_lit force;
+507    run;
+508  
+509    proc append base=parse_all data=_inp force;
+510    run;
+511  %mend parse_one;
+512  
+513  %macro parse_all;
+514    %local i s;
+515    %do i = 1 %to %sysfunc(countw(&dc_list));
+516      %let s = %scan(&dc_list, &i);
+517      %set_dc(&s);
+518      %parse_one(&s, case, litcase, case_spec, case_id);
+519      %parse_one(&s, arg, litarg, arg_spec, arg_id);
+520    %end;
+521    %set_dc(&dc_main);
+522  %mend parse_all;
+523  
+524  %parse_all;
+
+NOTE: Invalid argument to function INPUT at line 611 column 14.
+NOTE: Invalid argument to function INPUT at line 612 column 14.
+decimalconv=COMPATIBLE role=case method=literal id=18137 value=1E14 _ERROR_=1 _N_=1
+NOTE: Mathematical operations could not be performed at the following places. The results of the operations have been set to 
+      missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 611:14   1 at 612:14   
+NOTE: The data set WORK._LIT has 18137 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.34 seconds
+      cpu time            0.35 seconds
+      
+
+
+NOTE: There were 18137 observations read from the data set WORK.CASE_SPEC.
+NOTE: The data set WORK._INP has 18137 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: Appending WORK._LIT to WORK.PARSE_ALL.
+NOTE: BASE data set does not exist. DATA file is being copied to BASE file.
+NOTE: There were 18137 observations read from the data set WORK._LIT.
+NOTE: The data set WORK.PARSE_ALL has 18137 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._INP to WORK.PARSE_ALL.
+NOTE: There were 18137 observations read from the data set WORK._INP.
+NOTE: 18137 observations added.
+NOTE: The data set WORK.PARSE_ALL has 36274 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: The data set WORK._LIT has 67 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 67 observations read from the data set WORK.ARG_SPEC.
+NOTE: The data set WORK._INP has 67 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._LIT to WORK.PARSE_ALL.
+NOTE: There were 67 observations read from the data set WORK._LIT.
+NOTE: 67 observations added.
+NOTE: The data set WORK.PARSE_ALL has 36341 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._INP to WORK.PARSE_ALL.
+NOTE: There were 67 observations read from the data set WORK._INP.
+NOTE: 67 observations added.
+NOTE: The data set WORK.PARSE_ALL has 36408 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Invalid argument to function INPUT at line 18815 column 14.
+NOTE: Invalid argument to function INPUT at line 18816 column 14.
+decimalconv=STDIEEE role=case method=literal id=18137 value=1E14 _ERROR_=1 _N_=1
+NOTE: Mathematical operations could not be performed at the following places. The results of the operations have been set to 
+      missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 18815:14   1 at 18816:14   
+NOTE: The data set WORK._LIT has 18137 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.32 seconds
+      cpu time            0.32 seconds
+      
+
+
+NOTE: There were 18137 observations read from the data set WORK.CASE_SPEC.
+NOTE: The data set WORK._INP has 18137 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._LIT to WORK.PARSE_ALL.
+NOTE: There were 18137 observations read from the data set WORK._LIT.
+NOTE: 18137 observations added.
+NOTE: The data set WORK.PARSE_ALL has 54545 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._INP to WORK.PARSE_ALL.
+NOTE: There were 18137 observations read from the data set WORK._INP.
+NOTE: 18137 observations added.
+NOTE: The data set WORK.PARSE_ALL has 72682 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: The data set WORK._LIT has 67 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 67 observations read from the data set WORK.ARG_SPEC.
+NOTE: The data set WORK._INP has 67 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._LIT to WORK.PARSE_ALL.
+NOTE: There were 67 observations read from the data set WORK._LIT.
+NOTE: 67 observations added.
+NOTE: The data set WORK.PARSE_ALL has 72749 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Appending WORK._INP to WORK.PARSE_ALL.
+NOTE: There were 67 observations read from the data set WORK._INP.
+NOTE: 67 observations added.
+NOTE: The data set WORK.PARSE_ALL has 72816 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+36933  
+36934  data parse;
+36935    set parse_all;
+36936    length value_hex $16;
+36937    value_hex = put(value, hex16.);
+36938  run;
+
+NOTE: There were 72816 observations read from the data set WORK.PARSE_ALL.
+NOTE: The data set WORK.PARSE has 72816 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+36939  
+36940  /* ---------------------------------------------------------------------------
+36941     Arguments and base cases, using literal conversion under the session's
+36942     default DECIMALCONV= setting
+36943  --------------------------------------------------------------------------- */
+36944  
+36945  proc sql noprint;
+36946    create table args as
+36947    select s.arg_id,
+36948           s.role,
+36949           s.expr,
+36950           p.value as arg,
+36951           p.value_hex as arg_hex
+36952    from arg_spec as s
+36953    inner join parse as p
+36954      on p.id = s.arg_id
+36955     and p.role = 'arg'
+36956     and p.method = 'literal'
+36957     and p.decimalconv = "&dc_main"
+36958    order by s.arg_id;
+NOTE: Table WORK.ARGS created, with 67 rows and 5 columns.
+
+36959  
+36960    create table cases0 as
+36961    select s.case_id,
+36962           s.case_set,
+36963           s.case_label,
+36964           s.expr,
+36965           p.value as x,
+36966           a.arg_id as probe_unit_id
+36967    from case_spec as s
+36968    inner join parse as p
+36969      on p.id = s.case_id
+36970     and p.role = 'case'
+36971     and p.method = 'literal'
+36972     and p.decimalconv = "&dc_main"
+36973    left join arg_spec as a
+36974      on s.probe_unit_expr = a.expr
+36975     and a.role = 'unit'
+36976    order by s.case_id;
+NOTE: Table WORK.CASES0 created, with 18137 rows and 6 columns.
+
+36977  
+36978    select max(case_id) into :max_case_id trimmed from cases0;
+36979  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.06 seconds
+      
+
+36980  
+36981  /* ---------------------------------------------------------------------------
+36982     Probes around each base value h with unit u:
+36983       ulp : h + k * ulp(h),        k = -16, ..., -1, 1, ..., 16
+36984       abs : h + s * d * u,         s = -1, 1
+36985       rel : h * (1 + s * d),       s = -1, 1
+36986     for d from 1e-16 to 1e-6 (straddling the documented 1e-12 fuzz).
+36987     The exact bits of every probe are kept, so R does not need to repeat
+36988     this arithmetic.
+36989  --------------------------------------------------------------------------- */
+36990  
+36991  proc sql;
+36992    create table probe_bases as
+36993    select c.case_id as base_case_id,
+36994           c.case_set,
+36995           c.x as h,
+36996           c.probe_unit_id,
+36997           a.arg as u
+36998    from cases0 as c
+36999    inner join args as a
+37000      on c.probe_unit_id = a.arg_id
+37001    where c.case_set in ('probe_half', 'probe_int')
+37002    order by c.case_id;
+NOTE: Table WORK.PROBE_BASES created, with 36 rows and 5 columns.
+
+37003  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37004  
+37005  data probes;
+37006    set probe_bases;
+37007    length case_label $60 expr $200 probe_kind $8;
+37008    retain next_id &max_case_id;
+37009    expr = '';
+37010  
+37011    if h ne 0 then do;
+37012      a = abs(h);
+37013      e = floor(log2(a));
+37014      if 2**e > a then e = e - 1;
+37015      else if 2**(e + 1) <= a then e = e + 1;
+37016      ulp = 2**(e - 52);
+37017      probe_kind = 'ulp';
+37018      do k = -16 to -1, 1 to 16;
+37019        x = h + k * ulp;
+37020        probe_offset = k;
+37021        next_id + 1;
+37022        case_id = next_id;
+37023        case_label = catx(' ', 'base', base_case_id, 'plus', k, 'ulp');
+37024        output;
+37025      end;
+37026    end;
+37027  
+37028    do d = 1e-16, 2e-16, 5e-16, 1e-15, 2e-15, 5e-15, 1e-14, 2e-14, 5e-14,
+37029           1e-13, 2e-13, 5e-13, 8e-13, 9e-13, 1e-12, 1.1e-12, 1.5e-12,
+37030           2e-12, 5e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-6;
+37031      do s = -1, 1;
+37032        probe_offset = s * d;
+37033  
+37034        probe_kind = 'abs';
+37035        x = h + s * d * u;
+37036        next_id + 1;
+37037        case_id = next_id;
+37038        case_label = catx(' ', 'base', base_case_id, 'plus unit times', put(s * d, e10.));
+37039        output;
+37040  
+37041        if h ne 0 then do;
+37042          probe_kind = 'rel';
+37043          x = h * (1 + s * d);
+37044          next_id + 1;
+37045          case_id = next_id;
+37046          case_label = catx(' ', 'base', base_case_id, 'times 1 +', put(s * d, e10.));
+37047          output;
+37048        end;
+37049      end;
+37050    end;
+37051  
+37052    keep case_id case_set case_label expr base_case_id probe_kind probe_offset
+37053         probe_unit_id x;
+37054  run;
+
+NOTE: There were 36 observations read from the data set WORK.PROBE_BASES.
+NOTE: The data set WORK.PROBES has 4608 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+37055  
+37056  data cases;
+37057    length probe_kind $8 x_hex $16;
+37058    set cases0(in=in_base) probes;
+37059    if in_base then do;
+37060      base_case_id = .;
+37061      probe_kind = '';
+37062      probe_offset = .;
+37063    end;
+37064    if in_base and case_set in ('probe_half', 'probe_int') then do;
+37065      base_case_id = case_id;
+37066      probe_kind = 'base';
+37067      probe_offset = 0;
+37068    end;
+37069    x_hex = put(x, hex16.);
+37070  run;
+
+NOTE: There were 18137 observations read from the data set WORK.CASES0.
+NOTE: There were 4608 observations read from the data set WORK.PROBES.
+NOTE: The data set WORK.CASES has 22745 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37071  
+37072  proc sort data=cases;
+37073    by case_id;
+37074  run;
+
+NOTE: There were 22745 observations read from the data set WORK.CASES.
+NOTE: The data set WORK.CASES has 22745 observations and 10 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+37075  
+37076  /* ---------------------------------------------------------------------------
+37077     Function evaluation plan
+37078  --------------------------------------------------------------------------- */
+37079  
+37080  data unit_funs;
+37081    length fun $12;
+37082    fun = 'ROUND';  output;
+37083    fun = 'ROUNDE'; output;
+37084    fun = 'ROUNDZ'; output;
+37085  run;
+
+NOTE: The data set WORK.UNIT_FUNS has 3 observations and 1 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37086  
+37087  data onearg_funs;
+37088    length fun $12;
+37089    fun = 'ROUND_1ARG';  output;
+37090    fun = 'ROUNDE_1ARG'; output;
+37091    fun = 'ROUNDZ_1ARG'; output;
+37092    fun = 'INT';         output;
+37093    fun = 'INTZ';        output;
+37094    fun = 'FLOOR';       output;
+37095    fun = 'FLOORZ';      output;
+37096    fun = 'CEIL';        output;
+37097    fun = 'CEILZ';       output;
+37098    fun = 'FUZZ';        output;
+37099  run;
+
+NOTE: The data set WORK.ONEARG_FUNS has 10 observations and 1 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+37100  
+37101  proc sql;
+37102    create table fun_plan as
+37103    /* special values: every rounding unit */
+37104    select c.case_id, c.x, f.fun, a.arg_id, a.arg
+37105    from cases as c, unit_funs as f, args as a
+37106    where c.case_set = 'special' and a.role = 'unit'
+37107  
+37108    union all
+37109  
+37110    /* probes: their own unit */
+37111    select c.case_id, c.x, f.fun, a.arg_id, a.arg
+37112    from cases as c, unit_funs as f, args as a
+37113    where c.case_set in ('probe_half', 'probe_int')
+37114      and c.probe_unit_id = a.arg_id
+37115  
+37116    union all
+37117  
+37118    /* grids: a few units each */
+37119    select c.case_id, c.x, f.fun, a.arg_id, a.arg
+37120    from cases as c, unit_funs as f, args as a, grid_units as g
+37121    where c.case_set = g.case_set
+37122      and a.expr = g.expr
+37123      and a.role = 'unit'
+37124  
+37125    union all
+37126  
+37127    /* one-argument functions (not on the 4 dp grid) */
+37128    select c.case_id, c.x, f.fun, 0 as arg_id, . as arg
+37129    from cases as c, onearg_funs as f
+37130    where c.case_set ne 'grid_4dp'
+37131  
+37132    union all
+37133  
+37134    /* TRUNC storage lengths */
+37135    select c.case_id, c.x, 'TRUNC' as fun length=12, a.arg_id, a.arg
+37136    from cases as c, args as a
+37137    where c.case_set in ('special', 'grid_3dp')
+37138      and a.role = 'length';
+NOTE: The execution of this query involves performing one or more Cartesian product joins that can not be optimized.
+NOTE: Table WORK.FUN_PLAN created, with 351534 rows and 5 columns.
+
+37139  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.08 seconds
+      cpu time            0.08 seconds
+      
+
+37140  
+37141  /* ---------------------------------------------------------------------------
+37142     Evaluate. _ERROR_ is reset around every call so that invalid arguments
+37143     are recorded (err = 1) instead of dumping rows to the log.
+37144  --------------------------------------------------------------------------- */
+37145  
+37146  data funs;
+37147    set fun_plan;
+37148    length result_hex $16;
+37149  
+37150    _error_ = 0;
+37151    select (fun);
+37152      when ('ROUND')       result = round(x, arg);
+37153      when ('ROUNDE')      result = rounde(x, arg);
+37154      when ('ROUNDZ')      result = roundz(x, arg);
+37155      when ('ROUND_1ARG')  result = round(x);
+37156      when ('ROUNDE_1ARG') result = rounde(x);
+37157      when ('ROUNDZ_1ARG') result = roundz(x);
+37158      when ('INT')         result = int(x);
+37159      when ('INTZ')        result = intz(x);
+37160      when ('FLOOR')       result = floor(x);
+37161      when ('FLOORZ')      result = floorz(x);
+37162      when ('CEIL')        result = ceil(x);
+37163      when ('CEILZ')       result = ceilz(x);
+37164      when ('FUZZ')        result = fuzz(x);
+37165      when ('TRUNC')       result = trunc(x, arg);
+37166      otherwise            result = .;
+37167    end;
+37168    err = _error_;
+37169    _error_ = 0;
+37170  
+37171    result_hex = put(result, hex16.);
+37172    keep case_id fun arg_id result result_hex err;
+37173  run;
+
+NOTE: Argument 2 to function ROUND(0,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-1,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.1,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.2,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.3,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.7,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.3,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.3,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.3333333333,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.6666666667,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-0.333333333,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.1428571429,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(3.1415926536,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.7182818285,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.675,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.015,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(8.345,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(5.015,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(10.005,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(100.005,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1000.005,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(12345.675,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(123456.785,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1234567.895,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(99.995,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-99.995,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(9.995,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.9995,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.99995,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(99.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(999.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.005,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.005,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.675,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.675,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1234.5678,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(123.456,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-123.456,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-0.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.5,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(5E-7,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.5E-7,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.5E-10,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.5E-10,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(5E-11,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E-12,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(5E-13,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E-15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(5E-16,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E-16,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-1E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(4.5035996E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-4.5036E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(4.5035996E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(4.5035996E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(4.5035996E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(9.0071993E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(9.0071993E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(9.0071993E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E16,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.5E16,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.2345679E17,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E20,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E22,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E23,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E100,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E300,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.797693E308,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.797693E308,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-1.79769E308,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(9.0071993E15,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.220446E-16,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1.4901161E-8,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.22507E-308,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.22507E-308,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(2.22507E-308,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1E-300,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.000000E309,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-0.00000E309,2.22507E-308) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(1,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(-1,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.1,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.2,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.3,0) at line 37152 column 35 is invalid.
+NOTE: Argument 2 to function ROUND(0.7,0) at line 37152 column 35 is invalid.
+NOTE: Over 100 NOTES, additional NOTES suppressed.
+NOTE: Argument 2 to function ROUND(0.3,0) at line 37152 column 35 is invalid.
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      504 at 37152:35   504 at 37153:35   504 at 37154:35   7 at 37155:35     7 at 37156:35     7 at 37157:35     7 at 37158:35
+      7 at 37159:35     7 at 37160:35     7 at 37161:35     7 at 37162:35     7 at 37163:35     7 at 37164:35     56 at 37165:35
+NOTE: Mathematical operations could not be performed at the following places. The results of the operations have been set to 
+      missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      455 at 37152:35     455 at 37153:35     455 at 37154:35     2 at 37156:35       2 at 37157:35       2 at 37164:35
+      12184 at 37165:35   
+NOTE: There were 351534 observations read from the data set WORK.FUN_PLAN.
+NOTE: The data set WORK.FUNS has 351534 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.04 seconds
+      
+
+37174  
+37175  proc sort data=funs;
+37176    by case_id fun arg_id;
+37177  run;
+
+NOTE: There were 351534 observations read from the data set WORK.FUNS.
+NOTE: The data set WORK.FUNS has 351534 observations and 6 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.06 seconds
+      cpu time            0.15 seconds
+      
+
+37178  
+37179  /* ---------------------------------------------------------------------------
+37180     Formats
+37181  --------------------------------------------------------------------------- */
+37182  
+37183  data fmts;
+37184    length case_set $12 fmt $16;
+37185  
+37186    /* special: everything */
+37187    case_set = 'special';
+37188    do d = 0 to 15;
+37189      fmt = cats('32.', d);
+37190      output;
+37191    end;
+37192    do fmt = '1.', '2.', '3.', '4.', '4.1', '5.1', '5.2', '6.2', '6.3', '8.2',
+37193             '8.4', '10.5', '12.10',
+37194             'BEST1.', 'BEST2.', 'BEST3.', 'BEST4.', 'BEST5.', 'BEST6.',
+37195             'BEST8.', 'BEST10.', 'BEST12.', 'BEST16.', 'BEST20.', 'BEST32.',
+37196             'BESTD12.', 'BESTD32.',
+37197             'E7.', 'E8.', 'E10.', 'E12.', 'E20.', 'E32.',
+37198             'COMMA32.2', 'COMMAX32.2', 'DOLLAR32.2', 'PERCENT32.2',
+37199             'Z32.2', 'Z10.4', 'NUMX32.2', 'D12.4', 'D32.3',
+37200             'PVALUE6.4', 'PVALUE8.4', 'PVALUE32.4';
+37201      output;
+37202    end;
+37203  
+37204    /* probes: fixed decimals and BEST */
+37205    do case_set = 'probe_half', 'probe_int';
+37206      do d = 0 to 10;
+37207        fmt = cats('32.', d);
+37208        output;
+37209      end;
+37210      do fmt = 'BEST12.', 'BEST32.';
+37211        output;
+37212      end;
+37213    end;
+37214  
+37215    case_set = 'grid_1dp';
+37216    do fmt = '32.0', '32.1', 'BEST12.';
+37217      output;
+37218    end;
+37219  
+37220    case_set = 'grid_3dp';
+37221    do fmt = '32.0', '32.1', '32.2', '32.3', 'BEST12.', '8.2';
+37222      output;
+37223    end;
+37224  
+37225    case_set = 'grid_4dp';
+37226    do fmt = '32.3', '32.4', 'BEST12.';
+37227      output;
+37228    end;
+37229  
+37230    keep case_set fmt;
+37231  run;
+
+NOTE: The data set WORK.FMTS has 99 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37232  
+37233  proc sql;
+37234    create table fmt_plan as
+37235    select c.case_id, c.x, c.x_hex, f.fmt
+37236    from cases as c
+37237    inner join fmts as f
+37238      on c.case_set = f.case_set
+37239    order by c.case_id, f.fmt;
+NOTE: Table WORK.FMT_PLAN created, with 138362 rows and 4 columns.
+
+37240  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.07 seconds
+      
+
+37241  
+37242  %macro fmt_all;
+37243    %local i s;
+37244    %do i = 1 %to %sysfunc(countw(&dc_list));
+37245      %let s = %scan(&dc_list, &i);
+37246      %set_dc(&s);
+37247  
+37248      /* PUTN() on the IEEE +Inf bit pattern under STDIEEE kills the step with
+37249         "ERROR: An unknown, abnormal error has occurred" (SAS Viya 2026.06),
+37250         so non-finite bit patterns are skipped (skipped = 1) in that mode. */
+37251      data _fmt;
+37252        set fmt_plan;
+37253        length decimalconv $12 out $64;
+37254        decimalconv = "&s";
+37255        skipped = 0;
+37256        if "&s" = "STDIEEE" and
+37257           x_hex in ('7FF0000000000000', 'FFF0000000000000', '7FF8000000000000')
+37258          then skipped = 1;
+37259        else out = putn(x, fmt);
+37260        drop x x_hex;
+37261      run;
+37262  
+37263      proc append base=fmt_all data=_fmt force;
+37264      run;
+37265    %end;
+37266    %set_dc(&dc_main);
+37267  %mend fmt_all;
+37268  
+37269  %fmt_all;
+
+NOTE: Invalid argument to function PUTN(1.797693E308,'PERCENT32.2 '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=77 x=1.797693E308 x_hex=7FEFFFFFFFFFFFFF fmt=PERCENT32.2 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=4692
+NOTE: Invalid argument to function PUTN(1.797693E308,'PERCENT32.2 '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=78 x=1.797693E308 x_hex=7FEFFFFFFFFFFFFF fmt=PERCENT32.2 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=4753
+NOTE: Invalid argument to function PUTN(-1.79769E308,'PERCENT32.2 '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=79 x=-1.79769E308 x_hex=FFEFFFFFFFFFFFFF fmt=PERCENT32.2 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=4814
+NOTE: Invalid argument to function PUTN(0.000000E309,'BESTD12.    '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=92 x=0.000000E309 x_hex=7FF0000000000000 fmt=BESTD12. decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5593
+NOTE: Invalid argument to function PUTN(0.000000E309,'BESTD32.    '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=92 x=0.000000E309 x_hex=7FF0000000000000 fmt=BESTD32. decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5594
+NOTE: Invalid argument to function PUTN(0.000000E309,'D12.4       '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=92 x=0.000000E309 x_hex=7FF0000000000000 fmt=D12.4 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5597
+NOTE: Invalid argument to function PUTN(0.000000E309,'D32.3       '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=92 x=0.000000E309 x_hex=7FF0000000000000 fmt=D32.3 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5598
+NOTE: Invalid argument to function PUTN(-0.00000E309,'BESTD12.    '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=93 x=-0.00000E309 x_hex=FFF0000000000000 fmt=BESTD12. decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5654
+NOTE: Invalid argument to function PUTN(-0.00000E309,'BESTD32.    '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=93 x=-0.00000E309 x_hex=FFF0000000000000 fmt=BESTD32. decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5655
+NOTE: Invalid argument to function PUTN(-0.00000E309,'D12.4       '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=93 x=-0.00000E309 x_hex=FFF0000000000000 fmt=D12.4 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5658
+NOTE: Invalid argument to function PUTN(-0.00000E309,'D32.3       '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=93 x=-0.00000E309 x_hex=FFF0000000000000 fmt=D32.3 decimalconv=COMPATIBLE out=  skipped=0 _ERROR_=1 _N_=5659
+NOTE: There were 138362 observations read from the data set WORK.FMT_PLAN.
+NOTE: The data set WORK._FMT has 138362 observations and 5 variables.
+NOTE: At least one W.D format was too small for the number to be printed. The decimal may be shifted by the "BEST" format.
+NOTE: DATA statement used (Total process time):
+      real time           0.12 seconds
+      cpu time            0.13 seconds
+      
+
+
+NOTE: Appending WORK._FMT to WORK.FMT_ALL.
+NOTE: BASE data set does not exist. DATA file is being copied to BASE file.
+NOTE: There were 138362 observations read from the data set WORK._FMT.
+NOTE: The data set WORK.FMT_ALL has 138362 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: Invalid argument to function PUTN(1.797693E308,'PERCENT32.2 '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=77 x=1.797693E308 x_hex=7FEFFFFFFFFFFFFF fmt=PERCENT32.2 decimalconv=STDIEEE out=  skipped=0 _ERROR_=1 _N_=4692
+NOTE: Invalid argument to function PUTN(1.797693E308,'PERCENT32.2 '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=78 x=1.797693E308 x_hex=7FEFFFFFFFFFFFFF fmt=PERCENT32.2 decimalconv=STDIEEE out=  skipped=0 _ERROR_=1 _N_=4753
+NOTE: Invalid argument to function PUTN(-1.79769E308,'PERCENT32.2 '[12 characters displayed in a buffer with 16 bytes]) at line 
+      37269 column 45.
+case_id=79 x=-1.79769E308 x_hex=FFEFFFFFFFFFFFFF fmt=PERCENT32.2 decimalconv=STDIEEE out=  skipped=0 _ERROR_=1 _N_=4814
+NOTE: There were 138362 observations read from the data set WORK.FMT_PLAN.
+NOTE: The data set WORK._FMT has 138362 observations and 5 variables.
+NOTE: At least one W.D format was too small for the number to be printed. The decimal may be shifted by the "BEST" format.
+NOTE: DATA statement used (Total process time):
+      real time           0.08 seconds
+      cpu time            0.08 seconds
+      
+
+
+NOTE: Appending WORK._FMT to WORK.FMT_ALL.
+NOTE: There were 138362 observations read from the data set WORK._FMT.
+NOTE: 138362 observations added.
+NOTE: The data set WORK.FMT_ALL has 276724 observations and 5 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+37270  
+37271  /* ---------------------------------------------------------------------------
+37272     Session information
+37273  --------------------------------------------------------------------------- */
+37274  
+37275  data session;
+37276    length program_version $32 sysvlong $64 sysscp $32 sysscpl $64 encoding $32
+37277           decimalconv_default $16 decimalconv_run $32 missing_char $4;
+37278    program_version     = "&program_version";
+37279    sysvlong            = "&sysvlong";
+37280    sysscp              = "&sysscp";
+37281    sysscpl             = "&sysscpl";
+37282    encoding            = "&sysencoding";
+37283    decimalconv_default = "&dc_main";
+37284    decimalconv_run     = "&dc_list";
+37285    missing_char        = getoption('missing');
+37286    run_datetime        = datetime();
+37287    format run_datetime datetime20.;
+37288  run;
+
+NOTE: The data set WORK.SESSION has 1 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37289  
+37290  /* ---------------------------------------------------------------------------
+37291     Save as SAS data sets. Numeric variables are 8-byte doubles, so values are
+37292     kept bit-for-bit; haven::read_sas() reads them without any decimal text.
+37293  --------------------------------------------------------------------------- */
+37294  
+37295  data res.rounding_cases_sas(compress=&compress);
+37296    retain case_id case_set case_label expr x x_hex
+37297           base_case_id probe_kind probe_offset probe_unit_id;
+37298    set cases;
+37299    keep case_id case_set case_label expr x x_hex
+37300         base_case_id probe_kind probe_offset probe_unit_id;
+37301  run;
+
+NOTE: There were 22745 observations read from the data set WORK.CASES.
+NOTE: The data set RES.ROUNDING_CASES_SAS has 22745 observations and 10 variables.
+NOTE: Compressing data set RES.ROUNDING_CASES_SAS decreased size by 68.64 percent. 
+      Compressed is 37 pages; un-compressed would require 118 pages.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+37302  
+37303  data res.rounding_args_sas(compress=&compress);
+37304    set args;
+37305  run;
+
+NOTE: There were 67 observations read from the data set WORK.ARGS.
+NOTE: The data set RES.ROUNDING_ARGS_SAS has 67 observations and 5 variables.
+NOTE: Compressing data set RES.ROUNDING_ARGS_SAS increased size by 100.00 percent. 
+      Compressed is 2 pages; un-compressed would require 1 pages.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+37306  
+37307  data res.rounding_funs_sas(compress=&compress);
+37308    retain case_id fun arg_id result result_hex err;
+37309    set funs;
+37310  run;
+
+NOTE: There were 351534 observations read from the data set WORK.FUNS.
+NOTE: The data set RES.ROUNDING_FUNS_SAS has 351534 observations and 6 variables.
+NOTE: Compressing data set RES.ROUNDING_FUNS_SAS decreased size by 12.75 percent. 
+      Compressed is 301 pages; un-compressed would require 345 pages.
+NOTE: DATA statement used (Total process time):
+      real time           0.08 seconds
+      cpu time            0.08 seconds
+      
+
+37311  
+37312  proc sort data=fmt_all out=res.rounding_formats_sas(compress=&compress);
+37313    by case_id decimalconv fmt;
+37314  run;
+
+NOTE: There were 276724 observations read from the data set WORK.FMT_ALL.
+NOTE: The data set RES.ROUNDING_FORMATS_SAS has 276724 observations and 5 variables.
+NOTE: Compressing data set RES.ROUNDING_FORMATS_SAS decreased size by 49.79 percent. 
+      Compressed is 238 pages; un-compressed would require 474 pages.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.11 seconds
+      cpu time            0.18 seconds
+      
+
+37315  
+37316  proc sort data=parse out=res.rounding_parse_sas(compress=&compress);
+37317    by role id decimalconv method;
+37318  run;
+
+NOTE: There were 72816 observations read from the data set WORK.PARSE.
+NOTE: The data set RES.ROUNDING_PARSE_SAS has 72816 observations and 6 variables.
+NOTE: Compressing data set RES.ROUNDING_PARSE_SAS increased size by 18.06 percent. 
+      Compressed is 85 pages; un-compressed would require 72 pages.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.03 seconds
+      
+
+37319  
+37320  data res.rounding_session_sas;
+37321    set session;
+37322  run;
+
+NOTE: There were 1 observations read from the data set WORK.SESSION.
+NOTE: The data set RES.ROUNDING_SESSION_SAS has 1 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37323  
+37324  filename litcase clear;
+NOTE: Fileref LITCASE has been deassigned.
+37325  filename litarg clear;
+NOTE: Fileref LITARG has been deassigned.
+37326  
+37327  /* Row counts, for the log. PUT them, since all ODS destinations are closed
+37328     and a printed SELECT would only raise "No output destinations active". */
+37329  data _null_;
+37330    length table $ 32;
+37331    do table = 'rounding_cases_sas', 'rounding_args_sas', 'rounding_funs_sas',
+37332               'rounding_formats_sas', 'rounding_parse_sas';
+37333      dsid = open(cats('res.', table));
+37334      n = attrn(dsid, 'nlobs');
+37335      rc = close(dsid);
+37336      put table= n=;
+37337    end;
+37338  run;
+
+table=rounding_cases_sas n=22745
+table=rounding_args_sas n=67
+table=rounding_funs_sas n=351534
+table=rounding_formats_sas n=276724
+table=rounding_parse_sas n=72816
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37339  
+
