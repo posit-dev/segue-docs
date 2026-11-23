@@ -40,7 +40,7 @@
                from them; this locates the fuzz threshold of ROUND & co.
   probe_int  : the same probes around integers, for INT/FLOOR/CEIL/FUZZ
 
-  Output (all written to &resdir)
+  Output (all written to comparisons-data/results via vsub)
   ------
   rounding_cases_sas    one row per test value (x, plus its exact bits)
   rounding_args_sas     one row per second argument (rounding unit or
@@ -68,12 +68,12 @@
 /* Close all ODS destinations so batch runs do not write an HTML results file */
 ods _all_ close;
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
-
 /* Set to NO if the files will not read in R (haven/ReadStat reads YES/CHAR). */
 %let compress = yes;
 
-libname res "&resdir";
+/* res aliases WORK; vsub downloads res.* into comparisons-data/results
+   before the session ends */
+libname res "%sysfunc(pathname(work))";
 
 /* ---------------------------------------------------------------------------
    DECIMALCONV= settings to run

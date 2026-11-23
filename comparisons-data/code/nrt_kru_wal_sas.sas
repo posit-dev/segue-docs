@@ -19,7 +19,7 @@
     parameter = DF_KW
     p.value   = P_KW   (alternative = "two_sided")
 
-  Output (written to &resdir)
+  Output (written to comparisons-data/results via vsub)
   ------
   nrt_kru_wal_sas       same columns as kru_wal_r in
                         results/nrt_kru_wal_r.rds
@@ -37,9 +37,9 @@ ods _all_ close;
 /* Allow R-style variable names such as p.value in the saved results */
 options validvarname=any;
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
-
-libname res "&resdir";
+/* res aliases WORK; vsub downloads res.* into comparisons-data/results
+   before the session ends */
+libname res "%sysfunc(pathname(work))";
 
 %let num_sim = 100;
 %let sample_size = 200;

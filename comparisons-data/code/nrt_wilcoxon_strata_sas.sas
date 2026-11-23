@@ -26,7 +26,7 @@
   PROC FREQ does not report one-sided p-values for this test, so there is one
   row per simulation (R has three: two_sided, lesser, greater).
 
-  Output (written to &resdir)
+  Output (written to comparisons-data/results via vsub)
   ------
   nrt_wilcoxon_strata_sas       wilcoxon_strata_r columns
                                 (plus language = "sas"),
@@ -44,9 +44,9 @@ ods _all_ close;
 /* Allow R-style variable names such as p.value in the saved results */
 options validvarname=any;
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
-
-libname res "&resdir";
+/* res aliases WORK; vsub downloads res.* into comparisons-data/results
+   before the session ends */
+libname res "%sysfunc(pathname(work))";
 
 %let num_sim = 100;
 %let sample_size = 200;

@@ -24,7 +24,7 @@
   The two groups have equal sizes (100 each), so SAS computes S from the
   first class level ("A"), which is also segue's reference level.
 
-  Output (written to &resdir)
+  Output (written to comparisons-data/results via vsub)
   ------
   nrt_wilcoxon_sas       same columns as wilcoxon_r in
                          results/nrt_wilcoxon_r.rds
@@ -42,9 +42,9 @@ ods _all_ close;
 /* Allow R-style variable names such as p.value in the saved results */
 options validvarname=any;
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
-
-libname res "&resdir";
+/* res aliases WORK; vsub downloads res.* into comparisons-data/results
+   before the session ends */
+libname res "%sysfunc(pathname(work))";
 
 %let num_sim = 100;
 %let sample_size = 200;

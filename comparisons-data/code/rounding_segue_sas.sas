@@ -14,7 +14,7 @@
   754 patterns of x and the rounding unit (big-endian, as read and written by
   the SAS HEX16. informat and format, e.g. 1 -> 3FF0000000000000).
 
-  Output (written to &resdir)
+  Output (written to comparisons-data/results via vsub)
   ------
   rounding_segue_sas    one row per (case, function): x, unit, result, the
                         hex patterns of all three, and err = 1 when SAS set
@@ -33,9 +33,9 @@
 /* Close all ODS destinations so batch runs do not write an HTML results file */
 ods _all_ close;
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
-
-libname res "&resdir";
+/* res aliases WORK; vsub downloads res.* into comparisons-data/results
+   before the session ends */
+libname res "%sysfunc(pathname(work))";
 
 data cases;
   length id 8 source $20 x_hex unit_hex $16;

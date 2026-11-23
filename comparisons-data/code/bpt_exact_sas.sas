@@ -9,9 +9,9 @@ ods _all_ close;
 /* Allow R-style variable names such as p.value in the saved results */
 options validvarname=any;
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
-
-libname res "&resdir";
+/* res aliases WORK; vsub downloads res.* into comparisons-data/results
+   before the session ends */
+libname res "%sysfunc(pathname(work))";
 
 /* ---------------------------------------------------------------------------
    Test cases: events 1:50, totals 2:50, events <= totals
