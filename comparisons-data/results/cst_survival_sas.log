@@ -1,0 +1,3100 @@
+1    /* region: SAS session initialization */
+2    /*----------------------------------------------------------------------
+3    /
+4    / SASDataAIStudio initialization file for SAS
+5    /
+6    *----------------------------------------------------------------------*/
+7    /* Get the Git version */
+8    DATA _NULL_;
+9      GITVERSION = GIT_VERSION();
+10     CALL SYMPUT('_GITVERSION', GITVERSION);
+11   RUN;
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+      10:30   
+NOTE: Libgit2 version 1.8.4
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+12   
+13   
+14   %LET _USERHOME= %QSYSFUNC(SYSGET(HOME));
+15   
+16   %macro web_open_file(name,type);
+2                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+17   %global _DATAOUT_NAME;
+18   %global _DATAOUT_MIME_TYPE;
+19   %let _DATAOUT_NAME=&name;
+20   %let _DATAOUT_MIME_TYPE=&type;
+21   %mend;
+22   
+23   %macro web_open_table(table);
+24   %global _DATAOUT_TABLE;
+25   %if %length(&_dataout_table)=0 %then %let _DATAOUT_TABLE=&table;
+26   %else %let _DATAOUT_TABLE=&_DATAOUT_TABLE,&table;
+27   %mend;
+28   
+29   %macro web_open_url(url);
+30   %global _DATAOUT_URL;
+31   %let _DATAOUT_URL=&url;
+32   %mend;
+33   
+34   %macro sgdesign();
+35   %put ERROR: SGDesigner macro can not be invoked from SAS Studio.;
+36   %mend;
+37   
+38   %macro sgedit();
+39   %put ERROR: SGEdit macro can not be invoked from SAS Studio.;
+40   %mend;
+41   
+42   %macro web_list_entries(catalog,type);
+43   
+44   %let typearg=;
+45   %let type=%upcase(&type);
+46   %if &type^=_ALL_ and &type^=_all_ %then %let typearg= entrytype=&type;
+47   
+48   proc catalog catalog=&catalog &typearg;
+49   contents;
+50   title "Catalog Entries in &catalog";
+51   run;
+52   quit;
+53   
+54   %mend;
+55   
+56   %macro web_list_catalogs(library);
+57       %let library=%upcase(&library);
+58       proc sql ;
+59           create table work.catalogs as select memname as Catalog, memtype as
+60               Type, engine as Engine from sashelp.vmember where
+61               libname="&library" and memtype="CATALOG";
+62           run;
+63           quit;
+64           title "Catalogs in &library";
+65   
+66       proc print data=work.catalogs;
+67       run;
+68   %mend;
+69   
+70   %macro web_replay_grseg(catalog,entry);
+71   proc greplay nofs igout=&catalog;
+72   replay &entry;
+73   run;
+74   %mend;
+3                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+75   
+76   %macro sasstudio_get_zos_ds_info(DSN);
+77   
+78   OPTIONS FILESYSTEM=MVS;
+79   
+80   DATA work._sasstudio_dataset_info_;
+81   
+82     LENGTH XDSN $32000;
+83     XDSN=ZDSLIST('CATLG', &DSN, XVOLS, '');
+84   
+85     LENGTH XNUM 8;
+86     XNUM=ZDSNUM(XDSN);
+87     LENGTH XIDNM $4096;
+88     LENGTH XATTR $4096;
+89     LENGTH XATTRC $72;
+90     LENGTH XATTRN 8;
+91     LENGTH attributeType $10;
+92   
+93     DO I=1 to XNUM;
+94       XIDNM=ZDSIDNM(XDSN, I);
+95       XATTR=ZDSATTR(XIDNM, 'ALL');
+96       XATTRN=ZDSXATT(XATTR);
+97   
+98       do j=1 to xattrn;
+99        XATTRC=ZDSYATT(XATTR, j);
+100       blank_pos = index(xattrc," ");
+101             key = substr(xattrc, blank_pos,99);
+102             val= substr(xattrc,1,blank_pos);
+103             pos = index(key, 'FILE ATTRIBUTES');
+104             if (pos > 0) then do;
+105                attributeType = 'FILE';
+106             end;
+107             else do;
+108                 pos = index(key, 'VOLUME ATTRIBUTES');
+109                 if (pos > 0) then do;
+110                    attributeType = 'VOLUME';
+111                 end;
+112                 else do;
+113                     pos = index(key, 'MIGRATED DATA SET ATTRIBUTES');
+114                     if (pos > 0) then do;
+115                        attributeType = 'MIGRATED';
+116                     end;
+117                     else do;
+118                        pos = index(key, '*****');
+119                     end;
+120                 end;
+121             end;
+122             if (pos = 0) then do;
+123                output;
+124             end;
+125             keep key val attributeType;
+126      end;
+127    END;
+128   RUN;
+129  %mend sasstudio_get_zos_ds_info;
+130  
+131  %macro show_zos_dataset_attributes(dsn);
+132     %sasstudio_get_zos_ds_info(&dsn);
+4                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+133  
+134     data work._sasstudio_dataset_info_ds_;
+135         set work._sasstudio_dataset_info_;
+136  
+137         if strip(val)='.' then do;
+138             val='***NONE***';
+139         end;
+140  
+141         position = index(attributeType, 'FILE');
+142         if position > 0 then do;
+143             output;
+144         end;
+145         drop position attributeType;
+146     run;
+147  
+148     data work._sasstudio_dataset_info_vol_;
+149         set work._sasstudio_dataset_info_;
+150  
+151         if strip(val)='.' then do;
+152             val='***NONE***';
+153         end;
+154  
+155         position = index(attributeType, 'VOLUME');
+156         if position > 0 then do;
+157             output;
+158         end;
+159         drop position attributeType;
+160     run;
+161  
+162      proc print data=work._sasstudio_dataset_info_ds_ noobs label;
+163      LABEL key='Dataset Attribute'  val='00'x;
+164         title1 &dsn;
+165      run;
+166  
+167      proc print data=work._sasstudio_dataset_info_vol_ noobs label;
+168          title1;
+169          LABEL key='Volume Attribute'  val='00'x;
+170      run;
+171  
+172      proc delete data=work._sasstudio_dataset_info_
+173      work._sasstudio_dataset_info_ds_
+174      work._sasstudio_dataset_info_vol_;
+175  
+176  %mend;
+177  
+178  %macro validCasEnvironment( sessionName=, createSession=, returnCode=RC);
+179  
+180  /* This section is just to give information about the CAS connection */
+181  %let CASHOST = %SYSFUNC(GETOPTION(CASHOST));
+182  
+183  %if (%LENGTH(&CASHOST)=0) %then %do;
+184      %put CASHOST is not set;
+185  %end; %else %do;
+186      %put CASHOST is &CASHOST;
+187  %end;
+188  
+189  %let CASPORT = %SYSFUNC(GETOPTION(CASPORT));
+190  
+5                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+191  %if (&CASPORT=0) %then %do;
+192      %put CASPORT is not set;
+193  %end; %else %do;
+194      %put CASPORT is &CASPORT;
+195  %end;
+196  
+197  %let CASHOST = %SYSFUNC(GETOPTION(_CASHOST_));
+198  %if (%LENGTH(&CASHOST)=0) %then %do;
+199      %put _CASHOST_ is not set;
+200  %end; %else %do;
+201      %put _CASHOST_ is &CASHOST;
+202  %end;
+203  
+204  %let CASPORT = %SYSFUNC(GETOPTION(_CASPORT_));
+205  
+206  %if (%LENGTH(&CASPORT)=0) %then %do;
+207      %put _CASPORT_ is not set;
+208  %end; %else %do;
+209      %put _CASPORT_ is &CASPORT;
+210  %end;
+211  
+212  %let CASUSER = %SYSFUNC(GETOPTION(CASUSER));
+213  
+214  %if (%LENGTH(&CASUSER) = 0) %then %do;
+215      %put CASUSER is not set;
+216  %end; %else %do;
+217      %put CASUSER is &CASUSER;
+218  %end;
+219  
+220  
+221  %if &sessionName = %then %do;
+222      %let DEFAULTSESS= %SYSFUNC(GETOPTION(SESSREF));
+223      %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&DEFAULTSESS));
+224      %if (&SESSIONFOUND = 0) %then %do;
+225         %put Default session &DEFAULTSESS is not available.;
+226         %let &returnCode=0;
+227      %end;
+228      %else %do;
+229         %put Default session &DEFAULTSESS is available.;
+230         %let &returnCode=3;
+231      %end;
+232  %end; %else %do;                                                /* Session name was specified */
+233      %if &createSession = %then %do;                             /* createSession not specified */
+234         %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&sessionName));   /* Default to false (don't create) */
+235         %if (&SESSIONFOUND = 0) %then %do;
+236            %put Session &sessionName is not available.;
+237            %let &returnCode=0;
+238         %end;
+239         %else %do;
+240            %put Session &sessionName already exists.;
+241            %let &returnCode=2;
+242         %end;
+243      %end;
+244      %else %do;
+245         %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&sessionName));  /* Does session already exist? */
+246         %if (&createSession = false) %then %do;                 /* User does not want to create it. */
+247            %put createSession is false;
+248            %if (&SESSIONFOUND = 0) %then %do;
+6                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+249               %put Session &sessionName is not available.;      /* Tell user it does not exist. */
+250               %let &returnCode=0;
+251            %end;
+252            %else %do;
+253               %put Session &sessionName exists;
+254               %let &returnCode = 2;
+255            %end;
+256         %end;
+257         %else %do;
+258           %put createSession is true;
+259           %if (&SESSIONFOUND = 0) %then %do;                    /* Session does not exist, so create it */
+260               cas &sessionName;
+261               %let SESSIONFOUND = %SYSFUNC(SESSFOUND(&sessionName));
+262               %if (&SESSIONFOUND = 0) %then %do;               /* Session created successfully */
+263                   %let &returnCode=1;
+264               %end;
+265               %else %do;
+266                   %let &returnCode=4;                          /* Session creation failed. */
+267               %end;
+268           %end;
+269           %else %do;                                           /* Session already exists, so user cannot create it */
+270               %put Session &sessionName already exists;
+271               %let &returnCode=2;
+272           %end;
+273         %end;
+274      %end;
+275  %end;
+276  
+277  
+278  %mend validCasEnvironment;
+279  
+280  /* This macro is used by code generated for Query nodes in an EG Process flow *
+281  /* Conditionally delete set of tables or views, if they exists          */
+282  /* If the member does not exist, then no action is performed   */
+283  %macro _eg_conditional_dropds /parmbuff;
+284  
+285      %local num;
+286      %local stepneeded;
+287      %local stepstarted;
+288      %local dsname;
+289      %local name;
+290  
+291      %let num=1;
+292      /* flags to determine whether a PROC SQL step is needed */
+293      /* or even started yet                                  */
+294      %let stepneeded=0;
+295      %let stepstarted=0;
+296      %let dsname= %qscan(&syspbuff,&num,',()');
+297      %do %while(&dsname ne);
+298          %let name = %sysfunc(left(&dsname));
+299          %if %qsysfunc(exist(&name)) %then %do;
+300              %let stepneeded=1;
+301              %if (&stepstarted eq 0) %then %do;
+302                  proc sql;
+303                  %let stepstarted=1;
+304  
+305              %end;
+306                  drop table &name;
+7                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+307          %end;
+308  
+309          %if %sysfunc(exist(&name,view)) %then %do;
+310              %let stepneeded=1;
+311              %if (&stepstarted eq 0) %then %do;
+312                  proc sql;
+313                  %let stepstarted=1;
+314              %end;
+315                  drop view &name;
+316          %end;
+317          %let num=%eval(&num+1);
+318          %let dsname=%qscan(&syspbuff,&num,',()');
+319      %end;
+320      %if &stepstarted %then %do;
+321          quit;
+322      %end;
+323  %mend _eg_conditional_dropds;
+324  
+325  /* Given a fileref and a memname and memtype, we attempt to open the
+326  member of the directory (catalog or file system directory). We
+327  set &member_found to 1 if it can be opened, 0 if not. */
+328  %macro _entry_exists(fileref,memname,memtype);
+329  %global _macro_found;
+330  %let _macro_found = 0;
+331  data _null_;
+332  *-----open the directory and proceed if it can be opened-----*;
+333  handle = dopen("&fileref.");
+334  if handle ne 0;
+335  *-----open the member and set the macro variable based on result-----*;
+336  mem_handle = mopen(handle,"&memname..&memtype.",'i');
+337  call symputx('_macro_found',mem_handle ne 0);
+338  *-----close the member if it were opened successfully-----*;
+339  if mem_handle then rc = fclose(mem_handle);
+340  *-----close the directory-----*;
+341  rc = dclose(handle);
+342  run;
+343  %mend _entry_exists;
+344  
+345  /* Given a macro name, we determine if it has already been
+346  compiled. We first look in work.sasmacr, then in the sasmacr
+347  referenced by sasmstore (if given) and then in work.sasmacX. */
+348  %macro _compiled_macro_exists(macro_name);
+349  options nonotes;
+350  %global _macro_found;
+351  *-----try work.sasmacr first to see if the compiled macro is there-----*;
+352  filename maclib catalog "work.sasmacr";
+353  %_entry_exists(maclib,&macro_name.,macro);
+354  filename maclib clear;
+355  %if &_macro_found %then %goto done;
+356  *-----try sasmacr referenced by sasmstore if it were specified-----*;
+357  %let sasmstore_option = %sysfunc(getoption(sasmstore));
+358  %if %sysfunc(getoption(mstored))=MSTORED and %length(&sasmstore_option) > 0 %then %do;
+359  filename maclib catalog "&sasmstore_option..sasmacr";
+360  %_entry_exists(maclib,&macro_name.,macro);
+361  %end;
+362  
+363  %do i=1 %to 9;
+364  %if &_macro_found %then %goto done;
+8                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+365  filename maclib catalog "work.sasmac&i.";
+366  %_entry_exists(maclib,&macro_name.,macro);
+367  filename maclib clear;
+368  %end;
+369  
+370  %done: options notes;
+371  %mend _compiled_macro_exists;
+372  
+373  %macro studio_cas_start;
+374  
+375  %global _macro_found;
+376  %global syscasinit;
+377  
+378  %let syscasinit=0;
+379  
+380  %_compiled_macro_exists(studio_cas_init);
+381  
+382  %if &_macro_found %then %do;
+383  
+384  %let syscasinit=1;
+385  
+386  %studio_cas_init;
+387  
+388  %end;
+389  %mend studio_cas_start;
+390  
+391  %macro studio_hide_wrapper;
+392      %global _studionotes;
+393      %global _studiosource;
+394      %global _studiostimer;
+395  
+396      %if &_studionotes = %then %do;
+397          %let _studionotes=%sysfunc(getoption(notes));
+398      %end;
+399      options nonotes;
+400  
+401      %if &_studiosource = %then %do;
+402          %let _studiosource=%sysfunc(getoption(source));
+403      %end;
+404      options nosource;
+405  
+406      %if &_studiostimer = %then %do;
+407          %let _studiostimer=%sysfunc(getoption(stimer));
+408      %end;
+409      options nostimer;
+410  %mend studio_hide_wrapper;
+411  
+412  %macro studio_show_wrapper;
+413      %global _studionotes;
+414      %global _studiosource;
+415      %global _studiostimer;
+416  
+417      %if &_studionotes = %then %do;
+418          %let _studionotes=%sysfunc(getoption(notes));
+419      %end;
+420      options notes;
+421  
+422      %if &_studiosource = %then %do;
+9                                                          The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+423          %let _studiosource=%sysfunc(getoption(source));
+424      %end;
+425      options source;
+426  
+427      %if &_studiostimer = %then %do;
+428          %let _studiostimer=%sysfunc(getoption(stimer));
+429      %end;
+430      options stimer;
+431  %mend studio_show_wrapper;
+432  
+433  %macro studio_show_only_notes_wrapper;
+434      %global _studionotes;
+435      %global _studiosource;
+436      %global _studiostimer;
+437  
+438      %if &_studionotes = %then %do;
+439          %let _studionotes=%sysfunc(getoption(notes));
+440      %end;
+441      options notes;
+442  
+443      %if &_studiosource = %then %do;
+444          %let _studiosource=%sysfunc(getoption(source));
+445      %end;
+446      options nosource;
+447  
+448      %if &_studiostimer = %then %do;
+449          %let _studiostimer=%sysfunc(getoption(stimer));
+450      %end;
+451      options nostimer;
+452  %mend studio_show_only_notes_wrapper;
+453  
+454  
+455  %macro studio_restore_wrapper;
+456      %global _studionotes;
+457      %global _studiosource;
+458      %global _studiostimer;
+459  
+460      options &_studionotes;
+461      options &_studiosource;
+462      options &_studiostimer;
+463  
+464      /* Clear out values so we know they have been restored */
+465      %let _studionotes=;
+466      %let _studiosource=;
+467      %let _studiostimer=;
+468  %mend studio_restore_wrapper;
+469  
+470  %macro studio_setup_locale(requestedLocale);
+471      %let validlocale=%SYSFUNC(getpxlocale(&requestedlocale));
+472      %let validlocale=%trim(&validlocale);
+473  
+474      %if %length(&validlocale) > 0 %then
+475          %do;
+476              options locale=&validlocale DFLANG=LOCALE;
+477          %end;
+478      %else
+479          %do;
+480              options locale=en_US DFLANG=LOCALE;
+10                                                         The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+481          %end;
+482  %mend;
+483  
+484  /* This macro initializes a base results path for a submission, and sets up a
+485     macro variable to access it. */
+486  %macro studio_results_directory;
+487      %global _results_prefix_;
+488      %let _results_prefix_=!COMPUTESERVER_TMP_PATH/results-&SYS_COMPUTE_JOB_ID;
+489  %mend;
+490  
+491  /*
+492  This macro initializes the filename and type for any custom output created.
+493  */
+494  %macro studio_initialize_custom_output;
+495      %global _dataout_name _dataout_mime_type;
+496      %let _dataout_name=;
+497      %let _dataout_mime_type=;
+498  %mend;
+499  
+500  /*
+501  This macro captures the filename and type for any custom output created.
+502  */
+503  %macro studio_capture_custom_output;
+504      %if "&_dataout_name" ne "" and "&_dataout_mime_type" ne "" %then
+505          %do;
+506              filename _datname "!COMPUTESERVER_TMP_PATH/results-&SYS_COMPUTE_JOB_ID..datname";
+507              filename _dattype "!COMPUTESERVER_TMP_PATH/results-&SYS_COMPUTE_JOB_ID..dattype";
+508  
+509              data _null_;
+510                  file _datname;
+511                  put "&_dataout_name";
+512              run;
+513  
+514              data _null_;
+515                  file _dattype;
+516                  put "&_dataout_mime_type";
+517              run;
+518          %end;
+519  %mend;
+520  
+521  /*
+522  This macro captures a log for a background job to the specified destination
+523  alongside any HTML results.
+524  */
+525  %macro studio_capture_background_log;
+526  
+527      /*
+528      Capture original value for syntaxcheck, and set it to nosyntaxcheck so we
+529      can capture the log even if there are errors above
+530      */
+531      %let _studiosyntaxcheck=%sysfunc(getoption(syntaxcheck));
+532      options nosyntaxcheck;
+533  
+534      /*
+535      Get base URL for compute, and download the log to the _logout fileref.
+536      */
+537      %let _url_template=%sysget(SAS_URL_SERVICE_TEMPLATE);
+538      %let _url_base=%sysfunc(tranwrd(&_url_template,@k8s.service.name@,sas-compute));
+11                                                         The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+539      proc http
+540          url="&_url_base./compute/sessions/&SYS_COMPUTE_SESSION_ID/jobs/&SYS_COMPUTE_JOB_ID/log"
+541          oauth_bearer = sas_services
+542          method='get'
+543          out=_logout;
+544      headers 'accept'='text/plain';
+545      quit;
+546  
+547      /*
+548      Restore the original value for syntaxcheck.
+549      */
+550      options &_studiosyntaxcheck;
+551  %mend;
+552  
+553  /*
+554  If wind up in a situation where syntaxcheck changes obs to 0, that also impacts
+555  other data operations beyond just the submission. Reset this the best we can so
+556  that we can behave reasonably after the submission.
+557  */
+558  %macro studio_error_recovery;
+559      %let cobs=%sysfunc(getoption(obs));
+560      %let creplace=%sysfunc(getoption(replace));
+561      %if &syserr > 0 and "&cobs" eq "0" and "&creplace" eq "NOREPLACE" %then %do;
+562          options obs=max replace;
+563      %end;
+564  %mend;
+565  
+566  DATA _NULL_;
+567  	ID=SYMGET("SYSUSERID");
+568  	CALL SYMPUT("SYSUSERNAME",ID);
+569  	RC=TSLVL('UWUUSERN','N');
+570  	_ERROR_=0;
+571  	IF (RC^=' ') THEN DO;
+572  		call execute("DATA _NULL_;NAME=USERNAME();CALL SYMPUT('SYSUSERNAME',NAME);RUN;");
+573  	END;
+574  RUN;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: CALL EXECUTE generated line.
+1   + DATA _NULL_;NAME=USERNAME();CALL SYMPUT('SYSUSERNAME',NAME);RUN;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+575  
+576  OPTIONS TIMEZONE='GMT-05:00';
+577  %studio_setup_locale(en-US);
+578  OPTIONS VALIDVARNAME=ANY VALIDMEMNAME=EXTEND;
+579  /* endregion: SAS session initialization */
+580  
+581  /* region: Generated preamble */
+582  /* Make sure the current directory is writable */
+12                                                         The SAS System                      Monday, November 23, 2026 02:28:00 PM
+
+583  data _null_;
+584      length rc 4;
+585      %let tworkloc="%sysfunc(getoption(work))";
+586      rc=dlgcdir(&tworkloc);
+587  run;
+
+NOTE: The current working directory is now 
+      "/opt/sas/viya/config/var/tmp/compsrv/default/f0276133-2696-4493-91ca-94ac48d12be9/SAS_work22390000016F_cstsurvivalsassas-f8db
+      9bf1-b6b4-44b3-bbdb-32aaef2aae64-3546".
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+588  
+589  /* Setup options */
+590  title;
+591  footnote;
+592  options validvarname=any;
+593  options validmemname=extend;
+594  options dtreset date number;
+595  options device=png;
+596  
+597  /* Setup macro variables */
+598  %let syscc=0;
+599  %let _clientapp = %nrquote(%nrstr(SAS Studio));
+600  %let _clientappabbrev = %nrquote(%nrstr(Studio));
+601  %let _clientappversion=2026.06;
+602  %let _clientversion=;
+603  %let _sasservername=&SYSHOSTNAME;
+604  %let _sashostname=&SYSHOSTNAME;
+605  %let _sasprogramfilehost=&SYSHOSTNAME;
+606  %let _clientuserid = %nrquote(%nrstr(topepo));
+607  %let _clientusername = %nrquote(%nrstr(topepo));
+608  %let clientmachine = %nrquote(%nrstr());
+609  %let _clientmachine = %nrquote(%nrstr());
+610  %let _clientmode = %nrquote(%nrstr(viya));
+611  %let sasworklocation="%sysfunc(getoption(work))/";
+612  filename _cwd &sasworklocation;
+613  data _null_;
+614      call symput('_sasworkingdir',pathname('_cwd'));
+615  run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+616  filename _cwd;
+NOTE: Fileref _CWD has been deassigned.
+617  %let _sasprogramfile = %nrquote(%nrstr(/home/topepo/r-to-sas-comparisons/code/cst_survival_sas.sas));
+618  %let _baseurl = %nrquote(%nrstr(https://caf.pcluster.soleng.posit.it/SASDataAIStudio));
+619  %let _execenv = %nrquote(%nrstr(SASDataAIStudio));
+620  %symdel _dataout_mime_type _dataout_name _dataout_url _dataout_table / nowarn;
+621  %let _sasws_ = %bquote(%sysfunc(getoption(work)));
+622  %let _saswstemp_ = %bquote(%sysfunc(getoption(work)));
+623  
+624  /* Detect SAS/Graph and setup graph options */
+13                                                         The SAS System                      Monday, November 23, 2026 09:28:32 AM
+
+625  data _null_;
+626      length rc $255;
+627      call symput("graphinit","");
+628      call symput("graphterm","");
+629      rc=tslvl('sasxgopt','n');
+630      _error_=0;
+631      if (rc^=' ') then do;
+632          call symput("graphinit","goptions reset=all gsfname=_gsfname;");
+633          call symput("graphterm","goptions noaccessible;");
+634      end;
+635  run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+636  data _null_;
+637      length rc 4;
+638      rc=sysprod("PRODNUM002");
+639      if (rc^=1) then do;
+640          call symput("graphinit","");
+641          call symput("graphterm","");
+642      end;
+643  run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+644  
+645  /* Setup ODS destinations */
+646  ods _all_ close;
+647  %studio_results_directory;
+648  filename _htmlout '/home/topepo/r-to-sas-comparisons/code/cst_survival_sas.html';
+649  filename _gsfname temp;
+650  filename _dataout "&_results_prefix_..dat";
+651  ods autonavigate off;
+652  ods graphics on;
+653  ods html5 (id=web) METATEXT='http-equiv="Content-Security-Policy" content="default-src ''none''; style-src ''unsafe-inline'';
+653! img-src data: ;"' device=png gpath="&_saswstemp_" path="&_saswstemp_" encoding=utf8 file=_htmlout
+653! (title='Results:cst_survival_sas.sas') style=Light2025 options(bitmap_mode='inline' outline='on' svg_mode='inline'
+653! css_prefix=".ods_&SYS_COMPUTE_JOB_ID" body_id="div_&SYS_COMPUTE_JOB_ID" );
+NOTE: Writing HTML5(WEB) Body file: _HTMLOUT
+654  &graphinit;
+655  filename _logout '/home/topepo/r-to-sas-comparisons/code/cst_survival_sas.log';
+656  %studio_show_only_notes_wrapper;
+NOTE: ODS statements in the SAS Studio environment may disable some output features.
+659  /* endregion */
+660  
+661  /* CST_SURVIVAL_SAS VERSION 2026-11-23.6 */
+662  
+663  /*
+664    SAS version of cst_survival_r.R: nonparametric survival curves for right-,
+665    left-, and interval-censored data.
+666  
+667    Bump the version above (and in %let program_version below) on every edit,
+14                                                         The SAS System                      Monday, November 23, 2026 09:28:32 AM
+
+668    so the log and the info data set show which revision produced the results.
+669  
+670    The data are simulated in R (PROC R) with the same code and seeds as the R
+671    script: for decimals in 6 and 1, seed i in 1:100, and type in "right",
+672    "left", "interval", set.seed(i) is called right before
+673    sim_survial_types(i, n = 200, type = type, decimals = decimals). The
+674    decimals = 1 runs use the same seeds, so they are the same random draws
+675    rounded to one decimal place, with many more ties. The code of
+676    sim_survial_types() and its helpers is copied from
+677    code/sim_survial_types.R. (The function sets the seed itself with
+678    withr::with_seed(), so the set.seed() call does not change the data.)
+679  
+680    The procedures are run with the SAS defaults (no options that change the
+681    estimates or confidence limits):
+682  
+683      right     PROC LIFETEST (Kaplan-Meier, default CONFTYPE=LOGLOG)
+684      left,     PROC ICLIFETEST (default METHOD=EMICM). ICLIFETEST needs
+685      interval  (lower, upper) pairs instead of the Surv() event codes:
+686                  left:     event 0 (left censored)    lower = .,    upper = time
+687                            event 1 (exact)            lower = upper = time
+688                  interval: event 0 (right censored)   lower = time, upper = .
+689                            event 1 (exact)            lower = upper = time
+690                            event 2 (left censored)    lower = .,    upper = time
+691                            event 3 (interval)         lower = time, upper = time2
+692  
+693    PROC LIFETEST also gets STDERR (adds SDF_STDERR, the standard error of the
+694    survival estimate, to OUTSURV=) and NELSON (Nelson-Aalen cumulative
+695    hazard). Neither changes the survival estimates or their confidence
+696    limits. NELSON adds nothing to OUTSURV=; its estimates are only in the ODS
+697    ProductLimitEstimates table, which is saved for both PROC LIFETEST runs
+698    in cst_survival_hazard_sas.
+699  
+700    Values are saved as the procedures report them. Data steps only rename
+701    columns to the names in results/cst_survival_sas.rds (R) and stack the
+702    results; nothing is recomputed, collapsed, or filled in. Known differences
+703    from the R results (see comparisons/km_comparison.qmd):
+704  
+705      - right: OUTSURV= has a time 0 row and can have separate event and
+706        censoring rows at a tied time; R has one row per distinct time.
+707      - right: std.error is the Greenwood standard error of S(t) (SDF_STDERR);
+708        R's is the standard error of log S(t).
+709      - right: n.risk, n.event, and n.censor are not in OUTSURV= and are
+710        missing.
+711      - left, interval: one row per Turnbull interval, time = LeftBoundary and
+712        time2 = RightBoundary; R has one row per observed time (the interval
+713        midpoint for interval censoring). The counts are missing, and
+714        std.error (IMStderr) comes from a different variance method.
+715  
+716    Output (written to &resdir)
+717    ------
+718    cst_survival_sas            survival curves for all three types, stacked,
+719                                with columns time, time2, n.risk, n.event,
+720                                n.censor, estimate, std.error, conf.high,
+721                                conf.low, seed, type, language, decimals,
+722                                method, then the SAS-only columns
+723    cst_survival_landmark_sas   PROC LIFETEST estimates at the time points in
+724                                &landmarks (TIMELIST= with REDUCEOUT), same
+725                                column names; right censoring only, since
+15                                                         The SAS System                      Monday, November 23, 2026 09:28:32 AM
+
+726                                PROC ICLIFETEST has no TIMELIST= option
+727    cst_survival_hazard_sas     ODS ProductLimitEstimates tables from both
+728                                PROC LIFETEST runs, stacked, with the
+729                                Nelson-Aalen cumulative hazard columns from
+730                                NELSON. source = "curve" (one row per
+731                                observation) or "landmark" (one row per
+732                                TIMELIST= time). Survival and StdErr are
+733                                renamed to estimate and std.error; the other
+734                                SAS columns keep their names. The table has
+735                                no confidence limits, so conf.high and
+736                                conf.low are missing. Right censoring only
+737    cst_survival_data_sas       the simulated data as received from R
+738                                (decimals, seed, type, row, time, time2,
+739                                event), to check that R and SAS used the same
+740                                data
+741    cst_survival_info_sas       one row: program, SAS, and R versions and
+742                                settings
+743  */
+744  
+745  %let program_version = 2026-11-23.6;
+746  %put NOTE: cst_survival_sas.sas version &program_version;
+NOTE: cst_survival_sas.sas version 2026-11-23.6
+747  
+748  /* Close all ODS destinations so batch runs do not write an HTML results file */
+749  ods _all_ close;
+750  
+751  /* Allow R-style variable names such as p.value in the saved results */
+752  options validvarname=any;
+753  
+754  %let resdir = /home/topepo/r-to-sas-comparisons/results;
+755  
+756  libname res "&resdir";
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: /home/topepo/r-to-sas-comparisons/results
+757  
+758  %let num_sim = 100;
+759  %let sample_size = 200;
+760  %let decimals_values = 6 1;
+761  %let landmarks = 2.5 5 7.5 10 12.5 15;
+762  
+763  /* ---------------------------------------------------------------------------
+764     Simulate the data in R
+765  --------------------------------------------------------------------------- */
+766  
+767  proc r;
+768  submit
+NOTE: R initialized.
+768!       ;
+769  sim_survial_types <- function(
+770    seed,
+771    n,
+772    type = c("right", "left", "interval", "interval2"),
+773    cens_rate = 0.2,
+774    shape = 1.5,
+775    scale = 10,
+776    visit_gap = NULL,
+777    keep_true = FALSE,
+16                                                         The SAS System                      Monday, November 23, 2026 09:28:33 AM
+
+778    decimals = 10
+779  ) {
+780    type <- match.arg(type)
+781    check_scalar_num(seed, "seed")
+782    check_scalar_num(n, "n")
+783    if (n < 1 || n != round(n)) {
+784      stop("`n` must be a positive integer.", call. = FALSE)
+785    }
+786    check_scalar_num(cens_rate, "cens_rate")
+787    if (cens_rate < 0 || cens_rate >= 1) {
+788      stop("`cens_rate` must be in [0, 1).", call. = FALSE)
+789    }
+790    check_scalar_num(shape, "shape", positive = TRUE)
+791    check_scalar_num(scale, "scale", positive = TRUE)
+792    if (is.null(visit_gap)) {
+793      visit_gap <- scale / 5
+794    }
+795    check_scalar_num(visit_gap, "visit_gap", positive = TRUE)
+796    check_scalar_num(decimals, "decimals")
+797    if (decimals != round(decimals)) {
+798      stop("`decimals` must be a whole number.", call. = FALSE)
+799    }
+800  
+801    res <- withr::with_seed(seed, {
+802      true_time <- stats::rweibull(n, shape = shape, scale = scale)
+803      obs <- switch(
+804        type,
+805        right = sim_right(true_time, cens_rate, shape, scale),
+806        left = sim_left(true_time, cens_rate, shape, scale),
+807        interval = sim_interval(true_time, cens_rate, shape, scale, visit_gap),
+808        interval2 = sim_interval(true_time, cens_rate, shape, scale, visit_gap)
+809      )
+810      if (type == "interval2") {
+811        obs <- to_interval2(obs)
+812      }
+813      obs$true_time <- true_time
+814      obs
+815    })
+816  
+817    out <- tibble::tibble(
+818      time = round(res$time, decimals),
+819      time2 = round(res$time2, decimals),
+820      event = as.integer(res$event),
+821      type = type
+822    )
+823    if (keep_true) {
+824      out$true_time <- round(res$true_time, decimals)
+825    }
+826    out
+827  }
+828  
+829  sim_right <- function(true_time, cens_rate, shape, scale) {
+830    n <- length(true_time)
+831    cens_time <- draw_dropout(n, cens_rate, shape, scale)
+832    list(
+833      time = pmin(true_time, cens_time),
+834      time2 = rep(NA_real_, n),
+835      event = true_time <= cens_time
+17                                                         The SAS System                      Monday, November 23, 2026 09:28:33 AM
+
+836    )
+837  }
+838  
+839  sim_left <- function(true_time, cens_rate, shape, scale) {
+840    n <- length(true_time)
+841    if (cens_rate == 0) {
+842      return(list(time = true_time, time2 = rep(NA_real_, n), event = rep(1L, n)))
+843    }
+844    rate <- calibrate_rate(cens_rate, shape, scale)
+845    detect_time <- stats::rexp(n, rate = rate)
+846    is_cens <- true_time < detect_time
+847    time <- true_time
+848    time[is_cens] <- detect_time[is_cens]
+849    list(time = time, time2 = rep(NA_real_, n), event = !is_cens)
+850  }
+851  
+852  sim_interval <- function(true_time, cens_rate, shape, scale, visit_gap) {
+853    n <- length(true_time)
+854    drop_time <- draw_dropout(n, cens_rate, shape, scale)
+855  
+856    lower <- visit_gap * (ceiling(true_time / visit_gap) - 1)
+857    upper <- pmin(lower + visit_gap, drop_time)
+858  
+859    time <- lower
+860    time2 <- upper
+861    event <- rep(3L, n)
+862  
+863    is_left <- lower == 0
+864    time[is_left] <- upper[is_left]
+865    time2[is_left] <- NA_real_
+866    event[is_left] <- 2L
+867  
+868    is_right <- true_time > drop_time
+869    time[is_right] <- drop_time[is_right]
+870    time2[is_right] <- NA_real_
+871    event[is_right] <- 0L
+872  
+873    list(time = time, time2 = time2, event = event)
+874  }
+875  
+876  to_interval2 <- function(obs) {
+877    lower <- obs$time
+878    upper <- obs$time2
+879  
+880    is_exact <- obs$event == 1L
+881    upper[is_exact] <- obs$time[is_exact]
+882  
+883    is_right <- obs$event == 0L
+884    upper[is_right] <- NA_real_
+885  
+886    is_left <- obs$event == 2L
+887    lower[is_left] <- NA_real_
+888    upper[is_left] <- obs$time[is_left]
+889  
+890    obs$time <- lower
+891    obs$time2 <- upper
+892    obs
+893  }
+18                                                         The SAS System                      Monday, November 23, 2026 09:28:33 AM
+
+894  
+895  draw_dropout <- function(n, cens_rate, shape, scale) {
+896    if (cens_rate == 0) {
+897      return(rep(Inf, n))
+898    }
+899    rate <- calibrate_rate(1 - cens_rate, shape, scale)
+900    stats::rexp(n, rate = rate)
+901  }
+902  
+903  weibull_laplace <- function(s, shape, scale) {
+904    integrand <- function(t) {
+905      exp(-s * t) * stats::dweibull(t, shape = shape, scale = scale)
+906    }
+907    stats::integrate(integrand, lower = 0, upper = Inf)$value
+908  }
+909  
+910  calibrate_rate <- function(target, shape, scale) {
+911    obj <- function(log_s) {
+912      weibull_laplace(exp(log_s), shape, scale) - target
+913    }
+914    root <- stats::uniroot(
+915      obj,
+916      interval = log(c(1e-3, 1e3) / scale),
+917      extendInt = "downX",
+918      tol = 1e-10
+919    )
+920    exp(root$root)
+921  }
+922  
+923  check_scalar_num <- function(x, name, positive = FALSE) {
+924    ok <- is.numeric(x) && length(x) == 1 && is.finite(x)
+925    if (!ok) {
+926      stop("`", name, "` must be a single finite number.", call. = FALSE)
+927    }
+928    if (positive && x <= 0) {
+929      stop("`", name, "` must be positive.", call. = FALSE)
+930    }
+931    invisible(x)
+932  }
+933  
+934  num_sim <- 100
+935  sims <- NULL
+936  for (digits in c(6, 1)) {
+937    for (i in 1:num_sim) {
+938      for (cens_type in c("right", "left", "interval")) {
+939        set.seed(i)
+940        dat <- sim_survial_types(i, n = 200, type = cens_type, decimals = digits)
+941        dat <- as.data.frame(dat)
+942        dat$seed <- i
+943        dat$decimals <- digits
+944        dat$row <- seq_len(nrow(dat))
+945        sims <- rbind(sims, dat)
+946      }
+947    }
+948  }
+949  
+950  sim_code <- c(
+951    "sim_survial_types", "sim_right", "sim_left", "sim_interval",
+19                                                         The SAS System                      Monday, November 23, 2026 09:28:33 AM
+
+952    "to_interval2", "draw_dropout", "weibull_laplace", "calibrate_rate",
+953    "check_scalar_num"
+954  )
+955  sim_code <- vapply(
+956    sim_code,
+957    function(fn) paste(fn, "<-", paste(deparse(get(fn)), collapse = "\n")),
+958    character(1)
+959  )
+960  
+961  r_info <- data.frame(
+962    r_version = R.version.string,
+963    r_platform = R.version$platform,
+964    r_rng_kind = paste(RNGkind(), collapse = " "),
+965    withr_version = as.character(packageVersion("withr")),
+966    tibble_version = as.character(packageVersion("tibble")),
+967    sim_survial_types_code = paste(sim_code, collapse = "\n\n")
+968  )
+969  
+970  df2sd(sims, "work.sims")
+971  df2sd(r_info, "work.r_info")
+972  endsubmit;
+973  run;
+
+974  options nonotes varlenchk=nowarn;
+          libname _I4785 parquet '/tmp/Rtmp3OI1VH/';
+
+974!                                                                                                  data work.sims;
+
+974! length type $8 ;
+            set _I4785.sims;
+          run;
+          libname _I4785 clear;
+
+          filename _rmfile
+974! 
+          libname _I4785 clear;
+
+          filename _rmfile '/tmp/Rtmp3OI1VH//sims.parquet';
+          data _null_; rc =
+974! fdelete('_rmfile'); run;
+          filename _rmfile clear;
+          options notes varlenchk=warn;
+%put NOTE: Character
+974! variable lengths adjusted to match maximum observed values in the R data frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+975  options nonotes varlenchk=nowarn;
+          libname _I1502 parquet '/tmp/Rtmp3OI1VH/';
+
+975!                                                                                                  data work.r_info;
+
+975! length r_version $28 r_platform $19 r_rng_kind $36 withr_version $5 tibble_version $5 sim_survial_types_code $4579 ;
+
+975!   set _I1502.r_info;
+          run;
+          libname _I1502 clear;
+
+          filename _rmfile
+975! '/tmp/Rtmp3OI1VH//r_info.parquet';
+          data _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+
+975!      options notes varlenchk=warn;
+%put NOTE: Character variable lengths adjusted to match maximum observed values in the R
+975! data frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+[df2sd] SUCCESS: R data frame (120000 x 7) exported to SAS dataset work.sims
+[df2sd] SUCCESS: R data frame (1 x 6) exported to SAS dataset work.r_info
+NOTE: PROCEDURE R used (Total process time):
+      real time           4.88 seconds
+      cpu time            0.21 seconds
+      
+
+976  
+977  proc sql noprint;
+978    select count(*) into :n_rows_sims trimmed from sims;
+979  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+980  
+981  %put NOTE: &n_rows_sims rows received from R (expected 120000);
+NOTE: 120000 rows received from R (expected 120000)
+982  
+20                                                         The SAS System                      Monday, November 23, 2026 09:28:37 AM
+
+983  /* Keep the simulated data so the comparison can check that R and SAS used
+984     the same values */
+985  proc sort data=sims out=res.cst_survival_data_sas;
+986    by descending decimals type seed row;
+987  run;
+
+NOTE: There were 120000 observations read from the data set WORK.SIMS.
+NOTE: The data set RES.CST_SURVIVAL_DATA_SAS has 120000 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.15 seconds
+      cpu time            0.03 seconds
+      
+
+988  
+989  /* ---------------------------------------------------------------------------
+990     Right censoring: Kaplan-Meier with PROC LIFETEST
+991  --------------------------------------------------------------------------- */
+992  
+993  data right;
+994    set sims;
+995    where type = "right";
+996  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+      WHERE type='right';
+NOTE: The data set WORK.RIGHT has 40000 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+997  
+998  /* R's loops run decimals = 6 first, then decimals = 1 */
+999  proc sort data=right;
+1000    by descending decimals seed row;
+1001  run;
+
+NOTE: There were 40000 observations read from the data set WORK.RIGHT.
+NOTE: The data set WORK.RIGHT has 40000 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+1002  
+1003  /* Full curves. The Nelson-Aalen estimates from NELSON are only in the ODS
+1004     ProductLimitEstimates table. */
+1005  ods output ProductLimitEstimates=right_ple;
+1006  
+1007  proc lifetest data=right plots=none stderr nelson outsurv=right_os;
+1008    by descending decimals seed;
+1009    time time*event(0);
+1010  run;
+
+NOTE: The LOGLOG transform is used to compute the confidence limits for the quartiles of the survivor distribution and the 
+      confidence limit for the survivor function. To suppress using this transform, specify CONFTYPE=LINEAR in the PROC LIFETEST 
+      statement.
+NOTE: The data set WORK.RIGHT_PLE has 40200 observations and 12 variables.
+21                                                         The SAS System                      Monday, November 23, 2026 09:28:37 AM
+
+NOTE: The data set WORK.RIGHT_OS has 34800 observations and 8 variables.
+NOTE: PROCEDURE LIFETEST used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+1011  
+1012  /* Estimates at the landmark times only. TIMELIST= is last so that the
+1013     number list is not followed by another option. */
+1014  ods output ProductLimitEstimates=right_lm_ple;
+1015  
+1016  proc lifetest data=right plots=none stderr nelson reduceout outsurv=right_lm
+1017                timelist=&landmarks;
+1018    by descending decimals seed;
+1019    time time*event(0);
+1020  run;
+
+NOTE: The LOGLOG transform is used to compute the confidence limits for the quartiles of the survivor distribution and the 
+      confidence limit for the survivor function. To suppress using this transform, specify CONFTYPE=LINEAR in the PROC LIFETEST 
+      statement.
+NOTE: The data set WORK.RIGHT_LM_PLE has 1200 observations and 13 variables.
+NOTE: The data set WORK.RIGHT_LM has 1200 observations and 9 variables.
+NOTE: PROCEDURE LIFETEST used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.04 seconds
+      
+
+1021  
+1022  /* ---------------------------------------------------------------------------
+1023     Left and interval censoring: PROC ICLIFETEST
+1024  --------------------------------------------------------------------------- */
+1025  
+1026  data ic;
+1027    set sims;
+1028    where type in ("left", "interval");
+1029    /* For type = "left", Surv() codes 0 = left censored, 1 = event */
+1030    if type = "left" and event = 0 then do;
+1031      lower = .;
+1032      upper = time;
+1033    end;
+1034    else if event = 1 then do;
+1035      lower = time;
+1036      upper = time;
+1037    end;
+1038    else if event = 0 then do;
+1039      lower = time;
+1040      upper = .;
+1041    end;
+1042    else if event = 2 then do;
+1043      lower = .;
+1044      upper = time;
+1045    end;
+1046    else if event = 3 then do;
+1047      lower = time;
+1048      upper = time2;
+1049    end;
+1050  run;
+
+22                                                         The SAS System                      Monday, November 23, 2026 09:28:37 AM
+
+NOTE: There were 80000 observations read from the data set WORK.SIMS.
+      WHERE type in ('interval', 'left');
+NOTE: The data set WORK.IC has 80000 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+1051  
+1052  /* R runs right, then left, then interval; BY groups are sorted, so
+1053     "interval" comes before "left" here. The comparison joins on decimals,
+1054     type, and seed. */
+1055  proc sort data=ic;
+1056    by descending decimals type seed row;
+1057  run;
+
+NOTE: There were 80000 observations read from the data set WORK.IC.
+NOTE: The data set WORK.IC has 80000 observations and 9 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+1058  
+1059  proc iclifetest data=ic plots=none outsurv=ic_os;
+1060    by descending decimals type seed;
+1061    time (lower, upper);
+1062  run;
+
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=1
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=2
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=3
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=4
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=5
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=6
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=7
+NOTE: Algorithm converges in 21 steps.
+23                                                         The SAS System                      Monday, November 23, 2026 09:28:38 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=8
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=9
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=10
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=11
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=12
+NOTE: Algorithm converges in 26 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=13
+NOTE: Algorithm converges in 17 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=14
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=15
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=16
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=17
+NOTE: Algorithm converges in 20 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=18
+NOTE: Algorithm converges in 18 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=19
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=20
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=21
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+24                                                         The SAS System                      Monday, November 23, 2026 09:28:38 AM
+
+      decimals=6 type=interval seed=22
+NOTE: Algorithm converges in 24 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=23
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=24
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=25
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=26
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=27
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=28
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=29
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=30
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=31
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=32
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=33
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=34
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=35
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=36
+NOTE: Algorithm converges in 23 steps.
+25                                                         The SAS System                      Monday, November 23, 2026 09:28:38 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=37
+NOTE: Algorithm converges in 20 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=38
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=39
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=40
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=41
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=42
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=43
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=44
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=45
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=46
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=47
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=48
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=49
+NOTE: Algorithm converges in 28 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=50
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+26                                                         The SAS System                      Monday, November 23, 2026 09:28:39 AM
+
+      decimals=6 type=interval seed=51
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=52
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=53
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=54
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=55
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=56
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=57
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=58
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=59
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=60
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=61
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=62
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=63
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=64
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=65
+NOTE: Algorithm converges in 21 steps.
+27                                                         The SAS System                      Monday, November 23, 2026 09:28:39 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=66
+NOTE: Algorithm converges in 22 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=67
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=68
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=69
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=70
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=71
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=72
+NOTE: Algorithm converges in 22 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=73
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=74
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=75
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=76
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=77
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=78
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=79
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+28                                                         The SAS System                      Monday, November 23, 2026 09:28:39 AM
+
+      decimals=6 type=interval seed=80
+NOTE: Algorithm converges in 16 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=81
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=82
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=83
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=84
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=85
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=86
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=87
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=88
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=89
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=90
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=91
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=92
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=93
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=94
+NOTE: Algorithm converges in 27 steps.
+29                                                         The SAS System                      Monday, November 23, 2026 09:28:40 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=95
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=96
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=97
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=98
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=99
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=interval seed=100
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=1
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=2
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=3
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=4
+NOTE: Algorithm converges in 43 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=5
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=6
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=7
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=8
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+30                                                         The SAS System                      Monday, November 23, 2026 09:28:40 AM
+
+      decimals=6 type=left seed=9
+NOTE: Algorithm converges in 17 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=10
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=11
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=12
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=13
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=14
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=15
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=16
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=17
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=18
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=19
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=20
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=21
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=22
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=23
+NOTE: Algorithm converges in 25 steps.
+31                                                         The SAS System                      Monday, November 23, 2026 09:28:40 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=24
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=25
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=26
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=27
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=28
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=29
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=30
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=31
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=32
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=33
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=34
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=35
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=36
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=37
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+32                                                         The SAS System                      Monday, November 23, 2026 09:28:41 AM
+
+      decimals=6 type=left seed=38
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=39
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=40
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=41
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=42
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=43
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=44
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=45
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=46
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=47
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=48
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=49
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=50
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=51
+NOTE: Algorithm converges in 43 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=52
+NOTE: Algorithm converges in 37 steps.
+33                                                         The SAS System                      Monday, November 23, 2026 09:28:41 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=53
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=54
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=55
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=56
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=57
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=58
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=59
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=60
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=61
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=62
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=63
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=64
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=65
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=66
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+34                                                         The SAS System                      Monday, November 23, 2026 09:28:42 AM
+
+      decimals=6 type=left seed=67
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=68
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=69
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=70
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=71
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=72
+NOTE: Algorithm converges in 41 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=73
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=74
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=75
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=76
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=77
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=78
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=79
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=80
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=81
+NOTE: Algorithm converges in 27 steps.
+35                                                         The SAS System                      Monday, November 23, 2026 09:28:42 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=82
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=83
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=84
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=85
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=86
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=87
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=88
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=89
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=90
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=91
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=92
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=93
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=94
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=95
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+36                                                         The SAS System                      Monday, November 23, 2026 09:28:43 AM
+
+      decimals=6 type=left seed=96
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=97
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=98
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=99
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=6 type=left seed=100
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=1
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=2
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=3
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=4
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=5
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=6
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=7
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=8
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=9
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=10
+NOTE: Algorithm converges in 29 steps.
+37                                                         The SAS System                      Monday, November 23, 2026 09:28:43 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=11
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=12
+NOTE: Algorithm converges in 26 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=13
+NOTE: Algorithm converges in 17 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=14
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=15
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=16
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=17
+NOTE: Algorithm converges in 20 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=18
+NOTE: Algorithm converges in 18 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=19
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=20
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=21
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=22
+NOTE: Algorithm converges in 24 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=23
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=24
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+38                                                         The SAS System                      Monday, November 23, 2026 09:28:43 AM
+
+      decimals=1 type=interval seed=25
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=26
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=27
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=28
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=29
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=30
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=31
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=32
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=33
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=34
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=35
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=36
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=37
+NOTE: Algorithm converges in 20 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=38
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=39
+NOTE: Algorithm converges in 19 steps.
+39                                                         The SAS System                      Monday, November 23, 2026 09:28:44 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=40
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=41
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=42
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=43
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=44
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=45
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=46
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=47
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=48
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=49
+NOTE: Algorithm converges in 28 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=50
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=51
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=52
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=53
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+40                                                         The SAS System                      Monday, November 23, 2026 09:28:44 AM
+
+      decimals=1 type=interval seed=54
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=55
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=56
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=57
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=58
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=59
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=60
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=61
+NOTE: Algorithm converges in 22 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=62
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=63
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=64
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=65
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=66
+NOTE: Algorithm converges in 22 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=67
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=68
+NOTE: Algorithm converges in 27 steps.
+41                                                         The SAS System                      Monday, November 23, 2026 09:28:44 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=69
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=70
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=71
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=72
+NOTE: Algorithm converges in 22 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=73
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=74
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=75
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=76
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=77
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=78
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=79
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=80
+NOTE: Algorithm converges in 18 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=81
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=82
+NOTE: Algorithm converges in 19 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+42                                                         The SAS System                      Monday, November 23, 2026 09:28:45 AM
+
+      decimals=1 type=interval seed=83
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=84
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=85
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=86
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=87
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=88
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=89
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=90
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=91
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=92
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=93
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=94
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=95
+NOTE: Algorithm converges in 21 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=96
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=97
+NOTE: Algorithm converges in 22 steps.
+43                                                         The SAS System                      Monday, November 23, 2026 09:28:45 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=98
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=99
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=interval seed=100
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=1
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=2
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=3
+NOTE: Algorithm converges in 41 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=4
+NOTE: Algorithm converges in 43 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=5
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=6
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=7
+NOTE: Algorithm converges in 43 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=8
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=9
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=10
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=11
+NOTE: Algorithm converges in 25 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+44                                                         The SAS System                      Monday, November 23, 2026 09:28:46 AM
+
+      decimals=1 type=left seed=12
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=13
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=14
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=15
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=16
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=17
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=18
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=19
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=20
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=21
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=22
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=23
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=24
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=25
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=26
+NOTE: Algorithm converges in 35 steps.
+45                                                         The SAS System                      Monday, November 23, 2026 09:28:46 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=27
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=28
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=29
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=30
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=31
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=32
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=33
+NOTE: Algorithm converges in 36 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=34
+NOTE: Algorithm converges in 36 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=35
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=36
+NOTE: Algorithm converges in 41 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=37
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=38
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=39
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=40
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+46                                                         The SAS System                      Monday, November 23, 2026 09:28:46 AM
+
+      decimals=1 type=left seed=41
+NOTE: Algorithm converges in 32 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=42
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=43
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=44
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=45
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=46
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=47
+NOTE: Algorithm converges in 34 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=48
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=49
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=50
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=51
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=52
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=53
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=54
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=55
+NOTE: Algorithm converges in 29 steps.
+47                                                         The SAS System                      Monday, November 23, 2026 09:28:47 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=56
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=57
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=58
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=59
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=60
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=61
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=62
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=63
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=64
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=65
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=66
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=67
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=68
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=69
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+48                                                         The SAS System                      Monday, November 23, 2026 09:28:47 AM
+
+      decimals=1 type=left seed=70
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=71
+NOTE: Algorithm converges in 32 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=72
+NOTE: Algorithm converges in 43 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=73
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=74
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=75
+NOTE: Algorithm converges in 31 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=76
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=77
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=78
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=79
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=80
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=81
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=82
+NOTE: Algorithm converges in 27 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=83
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=84
+NOTE: Algorithm converges in 31 steps.
+49                                                         The SAS System                      Monday, November 23, 2026 09:28:48 AM
+
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=85
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=86
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=87
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=88
+NOTE: Algorithm converges in 29 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=89
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=90
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=91
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=92
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=93
+NOTE: Algorithm converges in 33 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=94
+NOTE: Algorithm converges in 39 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=95
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=96
+NOTE: Algorithm converges in 23 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=97
+NOTE: Algorithm converges in 35 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=98
+NOTE: Algorithm converges in 37 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+50                                                         The SAS System                      Monday, November 23, 2026 09:28:48 AM
+
+      decimals=1 type=left seed=99
+NOTE: Algorithm converges in 32 steps.
+NOTE: Algorithm finds a maximum likelihood estimate.
+NOTE: The above message was for the following BY group:
+      decimals=1 type=left seed=100
+NOTE: The data set WORK.IC_OS has 30260 observations and 12 variables.
+NOTE: PROCEDURE ICLIFETEST used (Total process time):
+      real time           10.69 seconds
+      cpu time            9.28 seconds
+      
+
+1063  
+1064  /* ---------------------------------------------------------------------------
+1065     Rename to the R column names and stack
+1066  --------------------------------------------------------------------------- */
+1067  
+1068  /* Sets the column order of the R results; the SAS-only columns follow */
+1069  %macro r_columns;
+1070    length time time2 'n.risk'n 'n.event'n 'n.censor'n estimate 'std.error'n
+1071           'conf.high'n 'conf.low'n seed 8 type $8 language $3 decimals 8
+1072           method $3;
+1073  %mend r_columns;
+1074  
+1075  data res.cst_survival_sas;
+1076    %r_columns;
+1077    set right_os(in = in_right
+1078                 rename = (survival = estimate sdf_stderr = 'std.error'n
+1079                           sdf_ucl = 'conf.high'n sdf_lcl = 'conf.low'n))
+1080        ic_os(rename = (leftboundary = time rightboundary = time2
+1081                        survprob = estimate imstderr = 'std.error'n
+1082                        survprob_ucl = 'conf.high'n
+1083                        survprob_lcl = 'conf.low'n));
+1084    if in_right then type = "right";
+1085    'n.risk'n = .;
+1086    'n.event'n = .;
+1087    'n.censor'n = .;
+1088    language = "sas";
+1089    method = "sas";
+1090  run;
+
+NOTE: There were 34800 observations read from the data set WORK.RIGHT_OS.
+NOTE: There were 30260 observations read from the data set WORK.IC_OS.
+NOTE: The data set RES.CST_SURVIVAL_SAS has 65060 observations and 18 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.16 seconds
+      cpu time            0.00 seconds
+      
+
+1091  
+1092  data res.cst_survival_landmark_sas;
+1093    %r_columns;
+1094    set right_lm(rename = (survival = estimate sdf_stderr = 'std.error'n
+1095                           sdf_ucl = 'conf.high'n sdf_lcl = 'conf.low'n));
+1096    type = "right";
+1097    time2 = .;
+1098    'n.risk'n = .;
+1099    'n.event'n = .;
+1100    'n.censor'n = .;
+51                                                         The SAS System                      Monday, November 23, 2026 09:28:48 AM
+
+1101    language = "sas";
+1102    method = "sas";
+1103  run;
+
+NOTE: There were 1200 observations read from the data set WORK.RIGHT_LM.
+NOTE: The data set RES.CST_SURVIVAL_LANDMARK_SAS has 1200 observations and 16 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.08 seconds
+      cpu time            0.01 seconds
+      
+
+1104  
+1105  data res.cst_survival_hazard_sas;
+1106    %r_columns;
+1107    length source $8;
+1108    set right_ple(in = in_curve
+1109                  rename = (survival = estimate stderr = 'std.error'n))
+1110        right_lm_ple(rename = (survival = estimate stderr = 'std.error'n));
+1111    if in_curve then source = "curve";
+1112    else source = "landmark";
+1113    type = "right";
+1114    time2 = .;
+1115    'n.risk'n = .;
+1116    'n.event'n = .;
+1117    'n.censor'n = .;
+1118    'conf.high'n = .;
+1119    'conf.low'n = .;
+1120    language = "sas";
+1121    method = "sas";
+1122  run;
+
+NOTE: There were 40200 observations read from the data set WORK.RIGHT_PLE.
+NOTE: There were 1200 observations read from the data set WORK.RIGHT_LM_PLE.
+NOTE: The data set RES.CST_SURVIVAL_HAZARD_SAS has 41400 observations and 23 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.13 seconds
+      cpu time            0.01 seconds
+      
+
+1123  
+1124  /* ---------------------------------------------------------------------------
+1125     Program, SAS, and R information
+1126  --------------------------------------------------------------------------- */
+1127  
+1128  data sas_info;
+1129    length program $64 program_version $32 sysvlong $64 sysver $16
+1130           sysscp $32 sysscpl $64 syshostinfolong $256 encoding $32
+1131           decimalconv $32 procedures $256 types $32
+1132           decimals_values $16 landmarks $64;
+1133    program         = "cst_survival_sas.sas";
+1134    program_version = "&program_version";
+1135    sysvlong        = symget('sysvlong');
+1136    sysver          = symget('sysver');
+1137    sysscp          = symget('sysscp');
+1138    sysscpl         = symget('sysscpl');
+1139    syshostinfolong = symget('syshostinfolong');
+1140    encoding        = symget('sysencoding');
+1141    decimalconv     = getoption('decimalconv');
+52                                                         The SAS System                      Monday, November 23, 2026 09:28:49 AM
+
+1142    procedures      = "PROC LIFETEST STDERR NELSON, SAS defaults (right); " ||
+1143                      "PROC ICLIFETEST, SAS defaults (left, interval)";
+1144    landmarks       = "&landmarks";
+1145    num_sim         = &num_sim;
+1146    sample_size     = &sample_size;
+1147    decimals_values = "&decimals_values";
+1148    types           = "right left interval";
+1149    n_rows_sims     = &n_rows_sims;
+1150    run_datetime    = datetime();
+1151    format run_datetime datetime20.;
+1152  run;
+
+NOTE: The data set WORK.SAS_INFO has 1 observations and 17 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+1153  
+1154  data res.cst_survival_info_sas;
+1155    merge sas_info r_info;
+1156  run;
+
+NOTE: There were 1 observations read from the data set WORK.SAS_INFO.
+NOTE: There were 1 observations read from the data set WORK.R_INFO.
+NOTE: The data set RES.CST_SURVIVAL_INFO_SAS has 1 observations and 23 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.07 seconds
+      cpu time            0.00 seconds
+      
+
+1157  
+1158  
+1159  /* region: Generated postamble */
+1160  /* Error recovery */
+1161  %studio_error_recovery;
+1162  /* Close ODS destinations */
+1163  &graphterm; ;*';*";*/;run;quit;
+1164  quit;run;
+1165  ods html5 (id=web) close;
+1166  %if %sysfunc(fileref(_gsfname)) lt 0 %then %do;
+1167      filename _gsfname clear;
+NOTE: Fileref _GSFNAME has been deassigned.
+1168  %end;
+1169  %studio_capture_background_log;
+

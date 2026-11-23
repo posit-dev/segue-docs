@@ -1,4 +1,4 @@
-/* CST_SURVIVAL_SAS VERSION 2026-11-23.3 */
+/* CST_SURVIVAL_SAS VERSION 2026-11-23.6 */
 
 /*
   SAS version of cst_survival_r.R: nonparametric survival curves for right-,
@@ -30,34 +30,59 @@
                           event 2 (left censored)    lower = .,    upper = time
                           event 3 (interval)         lower = time, upper = time2
 
-  The values are saved as the procedures report them; no columns are
-  recomputed. Note for the comparison: the KM std.error from
-  broom::tidy(survfit) is the standard error of the cumulative hazard
-  (log scale), while SAS StdErr is the Greenwood standard error of the
-  survival probability. R's KM rows are one per distinct time; SAS's
-  ProductLimitEstimates rows are one per observation.
+  PROC LIFETEST also gets STDERR (adds SDF_STDERR, the standard error of the
+  survival estimate, to OUTSURV=) and NELSON (Nelson-Aalen cumulative
+  hazard). Neither changes the survival estimates or their confidence
+  limits. NELSON adds nothing to OUTSURV=; its estimates are only in the ODS
+  ProductLimitEstimates table, which is saved for both PROC LIFETEST runs
+  in cst_survival_hazard_sas.
+
+  Values are saved as the procedures report them. Data steps only rename
+  columns to the names in results/cst_survival_sas.rds (R) and stack the
+  results; nothing is recomputed, collapsed, or filled in. Known differences
+  from the R results (see comparisons/km_comparison.qmd):
+
+    - right: OUTSURV= has a time 0 row and can have separate event and
+      censoring rows at a tied time; R has one row per distinct time.
+    - right: std.error is the Greenwood standard error of S(t) (SDF_STDERR);
+      R's is the standard error of log S(t).
+    - right: n.risk, n.event, and n.censor are not in OUTSURV= and are
+      missing.
+    - left, interval: one row per Turnbull interval, time = LeftBoundary and
+      time2 = RightBoundary; R has one row per observed time (the interval
+      midpoint for interval censoring). The counts are missing, and
+      std.error (IMStderr) comes from a different variance method.
 
   Output (written to &resdir)
   ------
+  cst_survival_sas            survival curves for all three types, stacked,
+                              with columns time, time2, n.risk, n.event,
+                              n.censor, estimate, std.error, conf.high,
+                              conf.low, seed, type, language, decimals,
+                              method, then the SAS-only columns
+  cst_survival_landmark_sas   PROC LIFETEST estimates at the time points in
+                              &landmarks (TIMELIST= with REDUCEOUT), same
+                              column names; right censoring only, since
+                              PROC ICLIFETEST has no TIMELIST= option
+  cst_survival_hazard_sas     ODS ProductLimitEstimates tables from both
+                              PROC LIFETEST runs, stacked, with the
+                              Nelson-Aalen cumulative hazard columns from
+                              NELSON. source = "curve" (one row per
+                              observation) or "landmark" (one row per
+                              TIMELIST= time). Survival and StdErr are
+                              renamed to estimate and std.error; the other
+                              SAS columns keep their names. The table has
+                              no confidence limits, so conf.high and
+                              conf.low are missing. Right censoring only
   cst_survival_data_sas       the simulated data as received from R
                               (decimals, seed, type, row, time, time2,
-                              event), to check that
-                              R and SAS used the same data
-  cst_survival_right_ple_sas  ODS ProductLimitEstimates from PROC LIFETEST
-                              (Time, Survival, Failure, StdErr, Failed,
-                              Left, ...)
-  cst_survival_right_os_sas   OUTSURV= data from PROC LIFETEST (SURVIVAL,
-                              SDF_LCL, SDF_UCL, ...)
-  cst_survival_turnbull_sas   OUTSURV= data from PROC ICLIFETEST for the left
-                              and interval types, stacked
+                              event), to check that R and SAS used the same
+                              data
   cst_survival_info_sas       one row: program, SAS, and R versions and
                               settings
-
-  Every result data set also has seed, type, decimals, and
-  language = "sas".
 */
 
-%let program_version = 2026-11-23.3;
+%let program_version = 2026-11-23.6;
 %put NOTE: cst_survival_sas.sas version &program_version;
 
 /* Close all ODS destinations so batch runs do not write an HTML results file */
@@ -73,6 +98,7 @@ libname res "&resdir";
 %let num_sim = 100;
 %let sample_size = 200;
 %let decimals_values = 6 1;
+%let landmarks = 2.5 5 7.5 10 12.5 15;
 
 /* ---------------------------------------------------------------------------
    Simulate the data in R
@@ -312,25 +338,23 @@ proc sort data=right;
   by descending decimals seed row;
 run;
 
+/* Full curves. The Nelson-Aalen estimates from NELSON are only in the ODS
+   ProductLimitEstimates table. */
 ods output ProductLimitEstimates=right_ple;
 
-proc lifetest data=right plots=none outsurv=right_os;
+proc lifetest data=right plots=none stderr nelson outsurv=right_os;
   by descending decimals seed;
   time time*event(0);
 run;
 
-data res.cst_survival_right_ple_sas;
-  length type $8 language $3;
-  set right_ple;
-  type = "right";
-  language = "sas";
-run;
+/* Estimates at the landmark times only. TIMELIST= is last so that the
+   number list is not followed by another option. */
+ods output ProductLimitEstimates=right_lm_ple;
 
-data res.cst_survival_right_os_sas;
-  length type $8 language $3;
-  set right_os;
-  type = "right";
-  language = "sas";
+proc lifetest data=right plots=none stderr nelson reduceout outsurv=right_lm
+              timelist=&landmarks;
+  by descending decimals seed;
+  time time*event(0);
 run;
 
 /* ---------------------------------------------------------------------------
@@ -375,10 +399,64 @@ proc iclifetest data=ic plots=none outsurv=ic_os;
   time (lower, upper);
 run;
 
-data res.cst_survival_turnbull_sas;
-  length language $3;
-  set ic_os;
+/* ---------------------------------------------------------------------------
+   Rename to the R column names and stack
+--------------------------------------------------------------------------- */
+
+/* Sets the column order of the R results; the SAS-only columns follow */
+%macro r_columns;
+  length time time2 'n.risk'n 'n.event'n 'n.censor'n estimate 'std.error'n
+         'conf.high'n 'conf.low'n seed 8 type $8 language $3 decimals 8
+         method $3;
+%mend r_columns;
+
+data res.cst_survival_sas;
+  %r_columns;
+  set right_os(in = in_right
+               rename = (survival = estimate sdf_stderr = 'std.error'n
+                         sdf_ucl = 'conf.high'n sdf_lcl = 'conf.low'n))
+      ic_os(rename = (leftboundary = time rightboundary = time2
+                      survprob = estimate imstderr = 'std.error'n
+                      survprob_ucl = 'conf.high'n
+                      survprob_lcl = 'conf.low'n));
+  if in_right then type = "right";
+  'n.risk'n = .;
+  'n.event'n = .;
+  'n.censor'n = .;
   language = "sas";
+  method = "sas";
+run;
+
+data res.cst_survival_landmark_sas;
+  %r_columns;
+  set right_lm(rename = (survival = estimate sdf_stderr = 'std.error'n
+                         sdf_ucl = 'conf.high'n sdf_lcl = 'conf.low'n));
+  type = "right";
+  time2 = .;
+  'n.risk'n = .;
+  'n.event'n = .;
+  'n.censor'n = .;
+  language = "sas";
+  method = "sas";
+run;
+
+data res.cst_survival_hazard_sas;
+  %r_columns;
+  length source $8;
+  set right_ple(in = in_curve
+                rename = (survival = estimate stderr = 'std.error'n))
+      right_lm_ple(rename = (survival = estimate stderr = 'std.error'n));
+  if in_curve then source = "curve";
+  else source = "landmark";
+  type = "right";
+  time2 = .;
+  'n.risk'n = .;
+  'n.event'n = .;
+  'n.censor'n = .;
+  'conf.high'n = .;
+  'conf.low'n = .;
+  language = "sas";
+  method = "sas";
 run;
 
 /* ---------------------------------------------------------------------------
@@ -389,7 +467,7 @@ data sas_info;
   length program $64 program_version $32 sysvlong $64 sysver $16
          sysscp $32 sysscpl $64 syshostinfolong $256 encoding $32
          decimalconv $32 procedures $256 types $32
-         decimals_values $16;
+         decimals_values $16 landmarks $64;
   program         = "cst_survival_sas.sas";
   program_version = "&program_version";
   sysvlong        = symget('sysvlong');
@@ -399,8 +477,9 @@ data sas_info;
   syshostinfolong = symget('syshostinfolong');
   encoding        = symget('sysencoding');
   decimalconv     = getoption('decimalconv');
-  procedures      = "PROC LIFETEST, SAS defaults (right); " ||
+  procedures      = "PROC LIFETEST STDERR NELSON, SAS defaults (right); " ||
                     "PROC ICLIFETEST, SAS defaults (left, interval)";
+  landmarks       = "&landmarks";
   num_sim         = &num_sim;
   sample_size     = &sample_size;
   decimals_values = "&decimals_values";
