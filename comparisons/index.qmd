@@ -8,4 +8,4 @@ segue is designed to help people move from SAS to R, with a focus on clinical st
 We've run a number of comparisons between segue and SAS for each function (and method) in the package. The help pages for those functions have Details sections that discuss _methodological_ differences between the two implementations. The pages below link to those discussions but also describe comparison experiments and characterize any differences in results.
 
 - [Exact test for a proportion](bin-prop-test.qmd) (`bin_prop_test()`)
-- [Rank-based tests for numeric data (uncensored)]()
+- [Rank-based tests for numeric data (uncensored) (`numeric_rank_test()`)](numeric-rank-test.qmd)

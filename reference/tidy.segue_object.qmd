@@ -10,41 +10,34 @@ library(segue)
 [Source: `R/segue.R`](https://github.com/posit-dev/segue/blob/main/R/segue.R){.ref-source}
 
 ## Description
-
 This method tidies the original result, if it can.
 
 
 ## Usage
-
 ```r
 ## S3 method for class 'segue_object'
 tidy(x, ...)
 ```
 
 ## Arguments
-
-+-----------+-----------------------------------------------------------+
-| Arguments | Description                                               |
-+===========+===========================================================+
-| x         | An object to be converted into a tidy `tibble::tibble()`. |
-+-----------+-----------------------------------------------------------+
-| ...       | Additional arguments to tidying method.                   |
-+-----------+-----------------------------------------------------------+
+|Arguments|Description|
+|---|---|
+| x | An object to be converted into a tidy `tibble::tibble()`. |
+| ... | Additional arguments to tidying method. |
 
 
 
 ## Value
-
 A tibble.
 
 
 ## Examples
-
 ```{r}
-#| eval: !expr rlang::is_installed("modeldata")
+if (rlang::is_installed("modeldata")) withAutoprint({ # examplesIf
 cog_ability <- modeldata::ad_data$Class
 test_res <- bin_prop_test(cog_ability)
 tidy(test_res)
+}) # examplesIf
 ```
 
 

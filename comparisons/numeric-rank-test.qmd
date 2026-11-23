@@ -1,0 +1,132 @@
+---
+title: "Testing Numeric Data Using Rank-Based Statistics"
+format: html
+---
+
+`numeric_rank_test()` is an interface to a set of statistical methods to test whether the distribution of a numeric outcome differs between groups. 
+
+The function takes inputs: 
+
+- A quantitative outcome
+- A qualitative grouping variable (e.g., a factor)
+
+One method estimates a stratified statistic, so a thrid qualitative variable is required for `method = "wilcoxon_stratified"`. 
+
+These comparisons are specific to asymptotic test statistics since that is the method common to segue and SAS. 
+
+## Experimental Setup
+
+```{r}
+#| label: startup
+#| include: false
+library(tidyverse)
+library(scales)
+library(cli)
+library(gt)
+theme_set(theme_bw())
+
+nrt_wilcoxon_compare <- readRDS("../comparisons-data/results/nrt_wilcoxon_compare.rds")
+num_p_wilcoxon <- nrow(nrt_wilcoxon_compare)
+num_miss_wilcoxon <- sum(is.na(nrt_wilcoxon_compare$tol_abs))
+range_wilcoxon <- range(nrt_wilcoxon_compare$tol_abs)
+
+nrt_wilcoxon_strata_compare <- readRDS("../comparisons-data/results/nrt_wilcoxon_strata_compare.rds")
+num_p_wilcoxon_strata <- nrow(nrt_wilcoxon_strata_compare)
+num_miss_wilcoxon_strata <- sum(is.na(nrt_wilcoxon_strata_compare$tol_abs))
+range_wilcoxon_strata <- range(nrt_wilcoxon_strata_compare$tol_abs)
+
+nrt_kru_wal_compare <- readRDS("../comparisons-data/results/nrt_kru_wal_compare.rds")
+num_p_kru_wal <- nrow(nrt_kru_wal_compare)
+num_miss_kru_wal <- sum(is.na(nrt_kru_wal_compare$tol_abs))
+range_kru_wal <- range(nrt_kru_wal_compare$tol_abs)
+```
+
+These methods are often used in clinical analyses as _fallbacks_ for situations where parametric distributional assumptions of the data are not met for the intended hypothesis test (e.g., non-normal residuals for an ANOVA). 
+
+To evaluate equivalence between segue and R, we generated simulated data sets with an exponentially distributed outcome whose parameter differs across groups (but not strata). The data sets consisted of 200 data points. One grouping variable (`x`) contained two balanced groups, and another (`z`) had three roughly balanced groups, each with their own exponential parameter value. 
+
+For `r vctrs::vec_unique_count(nrt_wilcoxon_compare$seed)` simulated data sets, the comparison conditions were: 
+
+- Alternative hypotheses (when possible).
+- Frequency of ties. Outcome data were rounded to either 10 or 1 decimal place. For the former, each outcome value has an overwhelming probability of being unique. For a single decimal place, the two-group data contained about 13.7 unique values (on average, out of 200) and the three-group case produced about 18 unique outcome values. 
+
+The simulation and rounding were computed in R. 
+
+To measure the difference, we consider the absolute difference in the resulting p-values. 
+
+Resources: 
+
+- [Help Page Details Section](../reference/numeric_rank_test.qmd#details)
+- link to file code coverage
+
+## Wilcoxon Rank Sum Test
+
+`method = "wilcoxon"`
+
+Of the total of `r num_p_wilcoxon * 2` p-values computed for this comparison, `r format_inline("{num_miss_wilcoxon} {?was/were} missing.")` The two methods showed excellent concordance, with absolute differences ranging from `r vec_fmt_scientific(range_wilcoxon[1], decimals = 2, output = "html")` to `r vec_fmt_scientific(range_wilcoxon[2], decimals = 2, output = "html")`.
+
+```{r}
+#| label: numeric-rank-test-wilcoxon
+#| echo: false
+#| out-width: 70%
+#| fig-width: 6
+#| fig-height: 4
+#| fig-cap: "Absolute differences in Wilcoxon test p-values."
+
+nrt_wilcoxon_compare |> 
+  rename(`rounding digits` = digits) |> 
+  ggplot(aes(tol_abs)) + 
+  geom_histogram(col = "white", bins = 15) + 
+  facet_grid(`rounding digits` ~ alternative, labeller = label_both) + 
+  labs(x = "Abs Difference (segue - SAS)", title = "Wilcoxon Test") +
+  scale_x_continuous(labels = label_scientific(digits = 2))+
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1, vjust = 1))
+```
+
+## Stratified Wilcoxon Rank Sum Test
+
+`method = "wilcoxon_stratified"`
+
+For this test, only two-sided alternatives are available. Of the total of `r num_p_wilcoxon_strata * 2` p-values computed for this comparison, `r format_inline("{num_miss_wilcoxon_strata} {?was/were} missing.")` The two methods also showed excellent concordance, with absolute differences ranging from `r vec_fmt_scientific(range_wilcoxon_strata[1], decimals = 2, output = "html")` to `r vec_fmt_scientific(range_wilcoxon_strata[2], decimals = 2, output = "html")`.
+
+```{r}
+#| label: numeric-rank-test-wilcoxon-stratified
+#| echo: false
+#| out-width: 70%
+#| fig-width: 6
+#| fig-height: 4
+#| fig-cap: "Absolute differences in stratified Wilcoxon test p-values."
+
+nrt_wilcoxon_strata_compare |> 
+  rename(`rounding digits` = digits) |> 
+  ggplot(aes(tol_abs)) + 
+  geom_histogram(col = "white", bins = 15) + 
+  facet_wrap(~ `rounding digits`, labeller = label_both) + 
+  labs(x = "Abs Difference (segue - SAS)", title = "Stratified Wilcoxon Test") +
+  scale_x_continuous(labels = label_scientific(digits = 2))+
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1, vjust = 1))
+```
+
+## Kruskal Wallis Test
+
+`method = "kruskal_wallis"`
+
+For this test, only two-sided alternatives are available. Of the total of `r num_p_kru_wal * 2` p-values computed for this comparison, `r format_inline("{num_miss_kru_wal} {?was/were} missing.")` The two methods also showed excellent concordance, with absolute differences ranging from `r vec_fmt_scientific(range_kru_wal[1], decimals = 2, output = "html")` to `r vec_fmt_scientific(range_kru_wal[2], decimals = 2, output = "html")`.
+
+```{r}
+#| label: numeric-rank-test-kruskal-wallis
+#| echo: false
+#| out-width: 70%
+#| fig-width: 6
+#| fig-height: 4
+#| fig-cap: "Absolute differences in Kruskal Wallis test p-values."
+
+nrt_kru_wal_compare |> 
+  rename(`rounding digits` = digits) |> 
+  ggplot(aes(tol_abs)) + 
+  geom_histogram(col = "white", bins = 15) + 
+  facet_wrap(~ `rounding digits`, labeller = label_both) + 
+  labs(x = "Abs Difference (segue - SAS)", title = "Kruskal Wallis Test") +
+  scale_x_continuous(labels = label_scientific(digits = 2))+
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1, vjust = 1))
+```
