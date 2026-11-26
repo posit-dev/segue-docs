@@ -6,3 +6,7 @@
 
 **/*.quarto_ipynb
 /_packages/
+
+# stray vsub output when run from the repo root
+/*.log
+/*.lst

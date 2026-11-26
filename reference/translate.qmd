@@ -10,12 +10,10 @@ library(segue)
 [Source: `R/translate.R`](https://github.com/posit-dev/segue/blob/main/R/translate.R){.ref-source}
 
 ## Description
-
 Show Code in R and SAS for an Analysis
 
 
 ## Usage
-
 ```r
 translate(x, ...)
 
@@ -27,30 +25,25 @@ translate(x, ...)
 ```
 
 ## Arguments
-
-+-----------+--------------------+
-| Arguments | Description        |
-+===========+====================+
-| x         | An object          |
-+-----------+--------------------+
-| ...       | Not currently used |
-+-----------+--------------------+
+|Arguments|Description|
+|---|---|
+| x | An object |
+| ... | Not currently used |
 
 
 
 ## Value
-
 `x` invisibly.
 
 
 ## Examples
-
 ```{r}
-#| eval: !expr rlang::is_installed("modeldata")
+if (rlang::is_installed("modeldata")) withAutoprint({ # examplesIf
 cog_ability <- modeldata::ad_data$Class
 str(cog_ability)
 test_res <- bin_prop_test(cog_ability)
 translate(test_res)
+}) # examplesIf
 ```
 
 

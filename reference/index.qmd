@@ -7,7 +7,8 @@ toc: false
 ::: {.reference-index}
 ### Hypothesis tests
 
-[bin_prop_test()](bin_prop_test.qmd)
+[bin_prop_test()](bin_prop_test.qmd) [bin_prop_test.default()](bin_prop_test.qmd) [bin_prop_test.factor()](bin_prop_test.qmd)
+
 
 [Test a Single Binomial Proportion]{.ref-desc}
 
@@ -15,29 +16,35 @@ toc: false
 
 [sas_round()](sas_round.qmd)
 
+
 [Round Numbers the Same Way as SAS]{.ref-desc}
 
 [sas_format()](sas_format.qmd)
+
 
 [Format Numbers the Same Way as SAS]{.ref-desc}
 
 ### Translating between R and SAS
 
-[translate()](translate.qmd)
+[translate()](translate.qmd) [translate.default()](translate.qmd) [translate.segue_object()](translate.qmd)
+
 
 [Show Code in R and SAS for an Analysis]{.ref-desc}
 
 [sas_proc()](sas_proc.qmd)
 
+
 [Write SAS Code for a Procedure]{.ref-desc}
 
 ### Helpers
 
-[tidy()](tidy.segue_object.qmd)
+[tidy.segue_object()](tidy.segue_object.qmd)
+
 
 [Turn a segue Object into a Tidy Tibble]{.ref-desc}
 
 [convert_alternative()](convert_alternative.qmd)
+
 
 [Convert the Alternative Hypothesis to the Values Used by Stats]{.ref-desc}
 

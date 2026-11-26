@@ -1,0 +1,161 @@
+
+R version 4.5.2 (2025-10-31) -- "[Not] Part in a Rumble"
+Copyright (C) 2025 The R Foundation for Statistical Computing
+Platform: aarch64-apple-darwin20
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> library(segue)
+> library(purrr)
+> library(tidyr)
+> library(dplyr)
+
+Attaching package: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+> library(tibble)
+> library(broom)
+> library(sessioninfo)
+> library(lubridate)
+
+Attaching package: ‘lubridate’
+
+The following objects are masked from ‘package:base’:
+
+    date, intersect, setdiff, union
+
+> 
+> # ------------------------------------------------------------------------------
+> 
+> cases <-
++   crossing(
++     events = 1:50,
++     totals = 2:50,
++   ) |>
++   filter(events <= totals)
+> 
+> conditions <- crossing(
++   null_value = c(0.01, 0.25, 0.50),
++   alternative = c("two_sided", "lesser", "greater")
++ )
+> 
+> # ------------------------------------------------------------------------------
+> 
+> compute_exact_stats <- function(events, total, ...) {
++   y <- factor(
++     rep(letters[1:2], c(events, total - events)),
++     levels = letters[1:2]
++   )
++   res <- bin_prop_test(y, method = "exact", ...)
++   null <- unname(res$results$null.value)
++   tidy(res) |>
++     select(estimate, statistic, p.value, alternative) |>
++     mutate(
++       num_events = events,
++       num_total = total,
++       p = null
++     )
++ }
+> 
+> # ------------------------------------------------------------------------------
+> 
+> bpt_exact_r <- NULL
+> for (i in seq_len(nrow(conditions))) {
++   res <- map2_dfr(
++     cases$events,
++     cases$totals,
++     ~ compute_exact_stats(
++       .x,
++       .y,
++       null_value = conditions$null_value[i],
++       alternative = conditions$alternative[i]
++     )
++   )
++   bpt_exact_r <- bind_rows(bpt_exact_r, res)
++ }
+> 
+> bpt_exact_r <-
++   bpt_exact_r |>
++   mutate(language = "r")
+> 
+> # ------------------------------------------------------------------------------
+> 
+> saveRDS(bpt_exact_r, file = "comparisons-data/results/bpt_exact_r.rds")
+> 
+> # ------------------------------------------------------------------------------
+> 
+> bpt_exact_si <- session_info()
+> bpt_exact_si
+─ Session info ───────────────────────────────────────────────────────────────
+ setting  value
+ version  R version 4.5.2 (2025-10-31)
+ os       macOS 27.2
+ system   aarch64, darwin20
+ ui       X11
+ language (EN)
+ collate  en_US.UTF-8
+ ctype    en_US.UTF-8
+ tz       America/New_York
+ date     2026-11-20
+ pandoc   3.9 @ /opt/homebrew/bin/pandoc
+ quarto   1.10.15 @ /usr/local/bin/quarto
+
+─ Packages ───────────────────────────────────────────────────────────────────
+ package     * version    date (UTC) lib source
+ backports     1.5.1      2026-04-03 [1] CRAN (R 4.5.2)
+ broom       * 1.0.13     2026-05-14 [1] CRAN (R 4.5.2)
+ cli           3.6.6      2026-04-09 [1] CRAN (R 4.5.2)
+ dplyr       * 1.2.1      2026-04-03 [1] CRAN (R 4.5.2)
+ generics      0.1.4      2025-05-09 [1] RSPM
+ glue          1.8.1      2026-04-17 [1] CRAN (R 4.5.2)
+ lifecycle     1.0.5      2026-01-08 [1] CRAN (R 4.5.2)
+ lubridate   * 1.9.5      2026-02-04 [1] CRAN (R 4.5.2)
+ magrittr      2.0.5      2026-04-04 [1] CRAN (R 4.5.2)
+ pillar        1.11.1     2025-09-17 [1] CRAN (R 4.5.0)
+ pkgconfig     2.0.3      2019-09-22 [1] CRAN (R 4.5.0)
+ purrr       * 1.2.2      2026-04-10 [1] CRAN (R 4.5.2)
+ R6            2.6.1      2025-02-15 [1] CRAN (R 4.5.0)
+ rlang         1.2.0      2026-04-06 [1] CRAN (R 4.5.2)
+ segue       * 0.0.1.9000 2026-11-19 [1] local
+ sessioninfo * 1.2.4      2026-06-04 [1] CRAN (R 4.5.2)
+ tibble      * 3.3.1      2026-01-11 [1] CRAN (R 4.5.2)
+ tidyr       * 1.3.2      2025-12-19 [1] CRAN (R 4.5.2)
+ tidyselect    1.2.1      2024-03-11 [1] CRAN (R 4.5.0)
+ timechange    0.4.0      2026-01-29 [1] CRAN (R 4.5.2)
+ vctrs         0.7.3      2026-04-11 [1] CRAN (R 4.5.2)
+ withr         3.0.2      2024-10-28 [1] CRAN (R 4.5.0)
+
+ [1] /Users/max/Library/R/arm64/4.5/library
+ [2] /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/library
+ * ── Packages attached to the search path.
+
+──────────────────────────────────────────────────────────────────────────────
+> saveRDS(bpt_exact_si, file = "comparisons-data/results/bpt_exact_si.rds")
+> 
+> # ------------------------------------------------------------------------------
+> 
+> if (!interactive()) {
++   q("no")
++ }
+> proc.time()
+   user  system elapsed 
+ 20.140   0.173  20.498 
