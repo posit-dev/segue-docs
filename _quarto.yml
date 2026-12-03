@@ -59,6 +59,8 @@ website:
         href: comparisons/index.qmd
       - text: "Methodology"
         href: methodology.qmd
+      - text: "Design"
+        href: design.qmd        
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue
@@ -128,3 +130,6 @@ format:
     fig-width: 7.5
     fig-height: 4.2
     fig-dpi: 160
+
+bibliography: segue.bib
+csl: chicago-author-date-inline.csl
