@@ -5,6 +5,8 @@ project:
   render:
     - "*.qmd"
     - "!README.md"
+  resources:
+    - CNAME
 
 pkgsite:
   reference:
@@ -40,7 +42,7 @@ website:
   title: "segue"
   description: "SAS analyses, written in R with the segue package"
   favicon: assets/mark.svg
-  site-url: https://posit-dev.github.io/segue-web
+  site-url: https://segue.posit.co
   repo-url: https://github.com/posit-dev/segue
   page-navigation: true
   search:
@@ -57,8 +59,10 @@ website:
         href: comparisons/index.qmd
       - text: "Methodology"
         href: methodology.qmd
+      - text: "Design"
+        href: design.qmd   
       - text: "Test Coverage"
-        href: coverage.qmd
+        href: coverage.qmd        
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue
@@ -128,3 +132,6 @@ format:
     fig-width: 7.5
     fig-height: 4.2
     fig-dpi: 160
+
+bibliography: segue.bib
+csl: chicago-author-date-inline.csl

@@ -10,7 +10,7 @@ The R code runs when the site is built, so you need R with segue installed:
 pak::pak("posit-dev/segue")
 install.packages(
   c("cli", "covr", "downlit", "gt", "haven", "knitr", "modeldata", 
-    "pkgsite", "remotes", "segue", "tidyverse")
+    "pkgsite", "remotes", "rmarkdown", "scales", "segue", "tidyverse", "xml2")
 )
 ```
 
@@ -26,11 +26,11 @@ Or preview with live reload:
 quarto preview
 ```
 
-Results are frozen in `_freeze/` (`freeze: auto`), so a page re-runs only when its source changes.
+Locally, results are cached in `_freeze/` (`freeze: auto`), so a page re-runs only when its source changes. `_freeze/` is not committed: the GitHub Actions workflow in `.github/workflows/quarto-site.yaml` runs all the code on each push to `main` and publishes the site to the `gh-pages` branch.
 
 ## Reference pages
 
-The pages in `reference/` are written by [pkgsite](https://edgararuiz.github.io/pkgsite/) from segue's `.Rd` help files. Don't edit them by hand: rebuild them whenever segue's documentation changes.
+The pages in `reference/` are written by [pkgsite](https://edgararuiz.github.io/pkgsite/) from segue's `.Rd` help files. Don't edit them by hand. The GitHub Actions workflow rebuilds them from the latest segue on every publish, so you only need to rebuild them locally to preview changes.
 
 ```r
 install.packages("pkgsite")

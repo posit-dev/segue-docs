@@ -10,3 +10,4 @@
 # stray vsub output when run from the repo root
 /*.log
 /*.lst
+/_freeze/
