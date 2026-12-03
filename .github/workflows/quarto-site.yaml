@@ -3,6 +3,8 @@ name: Render and Publish
 on:
   push:
     branches: main
+  pull_request:
+    branches: main
   workflow_dispatch:
 
 permissions:
@@ -63,7 +65,13 @@ jobs:
       - name: Build reference pages
         run: Rscript _pkgsite/build.R _packages/segue
 
+      # Pull requests only render, to check that the site builds.
+      - name: Render site
+        if: github.event_name == 'pull_request'
+        uses: quarto-dev/quarto-actions/render@v2
+
       - name: Render and publish to GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: quarto-dev/quarto-actions/publish@v2
         with:
           target: gh-pages
