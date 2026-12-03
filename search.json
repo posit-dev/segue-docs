@@ -1,0 +1,803 @@
+[
+  {
+    "objectID": "reference/translate.html",
+    "href": "reference/translate.html",
+    "title": "Show Code in R and SAS for an Analysis",
+    "section": "",
+    "text": "Source: R/translate.R",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "translate()"
+    ]
+  },
+  {
+    "objectID": "reference/translate.html#description",
+    "href": "reference/translate.html#description",
+    "title": "Show Code in R and SAS for an Analysis",
+    "section": "Description",
+    "text": "Description\nShow Code in R and SAS for an Analysis",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "translate()"
+    ]
+  },
+  {
+    "objectID": "reference/translate.html#usage",
+    "href": "reference/translate.html#usage",
+    "title": "Show Code in R and SAS for an Analysis",
+    "section": "Usage",
+    "text": "Usage\ntranslate(x, ...)\n\n## Default S3 method:\ntranslate(x, ...)\n\n## S3 method for class 'segue_object'\ntranslate(x, ...)",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "translate()"
+    ]
+  },
+  {
+    "objectID": "reference/translate.html#arguments",
+    "href": "reference/translate.html#arguments",
+    "title": "Show Code in R and SAS for an Analysis",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nArguments\nDescription\n\n\n\n\nx\nAn object\n\n\n…\nNot currently used",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "translate()"
+    ]
+  },
+  {
+    "objectID": "reference/translate.html#value",
+    "href": "reference/translate.html#value",
+    "title": "Show Code in R and SAS for an Analysis",
+    "section": "Value",
+    "text": "Value\nx invisibly.",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "translate()"
+    ]
+  },
+  {
+    "objectID": "reference/translate.html#examples",
+    "href": "reference/translate.html#examples",
+    "title": "Show Code in R and SAS for an Analysis",
+    "section": "Examples",
+    "text": "Examples\n\nif (rlang::is_installed(\"modeldata\")) withAutoprint({ # examplesIf\ncog_ability &lt;- modeldata::ad_data$Class\nstr(cog_ability)\ntest_res &lt;- bin_prop_test(cog_ability)\ntranslate(test_res)\n}) # examplesIf\n\n&gt; cog_ability &lt;- modeldata::ad_data$Class\n&gt; str(cog_ability)\n Factor w/ 2 levels \"Impaired\",\"Control\": 2 2 2 2 2 1 2 2 2 1 ...\n&gt; test_res &lt;- bin_prop_test(cog_ability)\n&gt; translate(test_res)\n\n\nstats::binom.test(x = 91L, n = 333L, alternative = \"two.sided\", \n    p = 0.5)",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "translate()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html",
+    "href": "reference/sas_round.html",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "",
+    "text": "Source: R/sas_round.R",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#description",
+    "href": "reference/sas_round.html#description",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "Description",
+    "text": "Description\nsas_round() replicates the SAS ROUND() function.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#usage",
+    "href": "reference/sas_round.html#usage",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "Usage",
+    "text": "Usage\nsas_round(x, digits = 0, unit = 10^-digits)",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#arguments",
+    "href": "reference/sas_round.html#arguments",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nArguments\nDescription\n\n\n\n\nx\nA numeric vector.\n\n\ndigits\nA single whole number between -15 and 15 for the number of decimal places, as in round(). Negative values round to a power of ten (e.g., digits = -2 rounds to the nearest hundred).\n\n\nunit\nA single positive number for the rounding unit (the rounding-unit argument of the SAS function). The default, 10^-digits, is determined by digits. Use unit for units that are not powers of ten, such as 0.25 or 1/7. Supply only one of digits and unit. As in SAS, units at or below .Machine$double.xmin (about 2.2e-308) are not allowed.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#details",
+    "href": "reference/sas_round.html#details",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "Details",
+    "text": "Details\nR’s round() and SAS’s ROUND() can give different answers for two reasons:\n• When a value is halfway between two multiples of unit, round() returns the even multiple (e.g., round(2.5) is 2), while SAS returns the multiple farther from zero (3).\n• Many decimal values do not have an exact binary representation. For example, 1.005 is stored as slightly less than 1.005, so round(1.005, 2) is 1. SAS treats values that are within a small relative tolerance of the halfway point as being halfway (called “fuzzing”), so ROUND(1.005, 0.01) is 1.01.\nsas_round() follows the algorithm described in the SAS documentation:\n• x / unit is rounded half away from zero, after adding a tolerance of min(1e-6, abs(x / unit) * 1e-12) to its absolute value.\n• When unit is the reciprocal of an integer (e.g., 0.01 or 1/7), the rounded value of x / unit is divided by that integer so that the result matches the decimal value (sas_round(0.33, 0.1) is identical to 0.3). As in SAS, 1 / unit must be within 16 units in the last place of the integer.\n• When unit is not an integer but has at most four decimal places, the result is computed with integer arithmetic so that it also matches the decimal value.\n• Otherwise, the result is the rounded integer times unit. When that product is within a few units in the last place of a decimal with at most four decimal places, the decimal value is returned instead (sas_round(0.0015, unit = 0.00015) is identical to 0.0015).\n• When abs(x / unit) is at least 2^52, x is returned unchanged.\nMissing values are returned as missing.\nThese results were compared with about 70,000 results of the SAS ROUND() function (SAS Viya, V.04.00M0P060826), including every value with up to three decimal places between -3 and 3, and every case in the package’s tests. They are identical except when abs(x) or abs(x / unit) is 1e15 or more. There, values have more than 15 significant digits and SAS is not exact either: for example, ROUND(1000000000000000.5, 0.5) is 1000000000000001, although the value is already a multiple of 0.5.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#value",
+    "href": "reference/sas_round.html#value",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "Value",
+    "text": "Value\nA double vector the same length as x.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#examples",
+    "href": "reference/sas_round.html#examples",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "Examples",
+    "text": "Examples\n\nx &lt;- c(0.5, 1.5, 2.5, -2.5)\nround(x)\n\n[1]  0  2  2 -2\n\nsas_round(x)\n\n[1]  1  2  3 -3\n\nround(1.005, digits = 2)\n\n[1] 1\n\nsas_round(1.005, digits = 2)\n\n[1] 1.01\n\nsas_round(1234.5, digits = -2)\n\n[1] 1200\n\nsas_round(pi, unit = 1 / 7) == 22 / 7\n\n[1] TRUE",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_round.html#references",
+    "href": "reference/sas_round.html#references",
+    "title": "Round Numbers the Same Way as SAS",
+    "section": "References",
+    "text": "References\nSAS Institute Inc. “ROUND Function.” SAS Functions and CALL Routines: Reference.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_round()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html",
+    "href": "reference/sas_format.html",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "",
+    "text": "Source: R/sas_round.R",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#description",
+    "href": "reference/sas_format.html#description",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "Description",
+    "text": "Description\nsas_format() formats numbers with a fixed number of decimal places so that the printed values match the SAS w.d format (e.g., 8.2).",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#usage",
+    "href": "reference/sas_format.html#usage",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "Usage",
+    "text": "Usage\nsas_format(x, digits = 0, ...)",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#arguments",
+    "href": "reference/sas_format.html#arguments",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nArguments\nDescription\n\n\n\n\nx\nA numeric vector.\n\n\ndigits\nA single whole number between 0 and 15 for the number of decimal places to show. As in round(), and unlike format(), this is the number of decimal places and not the number of significant digits.\n\n\n…\nFormatting options, as in format(): width, justify, trim, big.mark, big.interval, small.mark, small.interval, decimal.mark, and scientific. Scientific notation is not used unless scientific = TRUE is passed, in which case the rounded values are formatted with format(digits = 15).",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#details",
+    "href": "reference/sas_format.html#details",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "Details",
+    "text": "Details\nSAS formats do not round with the ROUND() function, so sas_format() does not use sas_round(). With the default DECIMALCONV=COMPATIBLE system option, SAS:\n• Rounds x * 10^digits half away from zero. Values within a relative 1e-16 of a halfway point (about one unit in the last place) are treated as halfway, so 2.675 (stored as slightly less than 2.675) is shown as 2.68 with two decimal places.\n• Shows at most 15 significant digits. When more digits are needed, the number is first rounded to 15 significant digits and zeros are shown after them (sas_format(123456789.123456, 10) is \"123456789.1234560000\").\n• Keeps the sign of negative numbers that round to zero, so -0.4 is shown as -0 and -0.001 as -0.00 with two decimal places.\n• Treats subnormal numbers (smaller than .Machine$double.xmin) as zero.\nThe tolerance is much smaller than the one used by ROUND(): 0.4999999999999982 is shown as 0, but sas_round(0.4999999999999982) is 1. So sas_format(x, digits) can differ from format(sas_round(x, digits), nsmall = digits).\nThese results were compared with about 100,000 results of the SAS 32.d formats (SAS Viya, V.04.00M0P060826), including every value with up to four decimal places in a range around zero. They are identical except within a few units in the last place of a halfway point, where SAS’s tolerance varies from value to value, and when 15 or more digits are shown, where SAS’s digits are not consistent (1/3 is shown as 0.333333333333330 with 15 decimal places).\nWith DECIMALCONV=STDIEEE, SAS formats the exact binary value instead (2.675 is shown as 2.67); sas_format() does not replicate that.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#value",
+    "href": "reference/sas_format.html#value",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "Value",
+    "text": "Value\nA character vector the same length as x. As with format(), the values share a common width and names are kept.",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#examples",
+    "href": "reference/sas_format.html#examples",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "Examples",
+    "text": "Examples\n\nformat(round(1.005, 2), nsmall = 2)\n\n[1] \"1.00\"\n\nsas_format(1.005, digits = 2)\n\n[1] \"1.01\"\n\nsas_format(c(0.5, 1.5, 2.5, -2.5))\n\n[1] \" 1\" \" 2\" \" 3\" \"-3\"\n\nsas_format(-0.4)\n\n[1] \"-0\"\n\nsas_format(1234567.891, digits = 2, big.mark = \",\")\n\n[1] \"1,234,567.89\"",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_format.html#see-also",
+    "href": "reference/sas_format.html#see-also",
+    "title": "Format Numbers the Same Way as SAS",
+    "section": "See Also",
+    "text": "See Also\nsas_round()",
+    "crumbs": [
+      "Reference",
+      "Rounding and formatting",
+      "sas_format()"
+    ]
+  },
+  {
+    "objectID": "reference/convert_alternative.html",
+    "href": "reference/convert_alternative.html",
+    "title": "Convert the Alternative Hypothesis to the Values Used by Stats",
+    "section": "",
+    "text": "Source: R/alternative.R",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "convert_alternative()"
+    ]
+  },
+  {
+    "objectID": "reference/convert_alternative.html#description",
+    "href": "reference/convert_alternative.html#description",
+    "title": "Convert the Alternative Hypothesis to the Values Used by Stats",
+    "section": "Description",
+    "text": "Description\nFunctions in this package use the values \"two_sided\", \"greater\", and \"lesser\" for the alternative hypothesis. The functions in the stats package (e.g., stats::binom.test()) use \"two.sided\", \"greater\", and \"less\". This helper validates the value and converts it.",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "convert_alternative()"
+    ]
+  },
+  {
+    "objectID": "reference/convert_alternative.html#usage",
+    "href": "reference/convert_alternative.html#usage",
+    "title": "Convert the Alternative Hypothesis to the Values Used by Stats",
+    "section": "Usage",
+    "text": "Usage\nconvert_alternative(alternative, call = rlang::caller_env())",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "convert_alternative()"
+    ]
+  },
+  {
+    "objectID": "reference/convert_alternative.html#arguments",
+    "href": "reference/convert_alternative.html#arguments",
+    "title": "Convert the Alternative Hypothesis to the Values Used by Stats",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nArguments\nDescription\n\n\n\n\nalternative\nA single character string: one of \"two_sided\", \"greater\", or \"lesser\".\n\n\ncall\nThe execution environment used in error messages.",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "convert_alternative()"
+    ]
+  },
+  {
+    "objectID": "reference/convert_alternative.html#value",
+    "href": "reference/convert_alternative.html#value",
+    "title": "Convert the Alternative Hypothesis to the Values Used by Stats",
+    "section": "Value",
+    "text": "Value\nA single character string: one of \"two.sided\", \"greater\", or \"less\".",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "convert_alternative()"
+    ]
+  },
+  {
+    "objectID": "reference/convert_alternative.html#examples",
+    "href": "reference/convert_alternative.html#examples",
+    "title": "Convert the Alternative Hypothesis to the Values Used by Stats",
+    "section": "Examples",
+    "text": "Examples\n\nconvert_alternative(\"two_sided\")\n\n[1] \"two.sided\"\n\nconvert_alternative(\"lesser\")\n\n[1] \"less\"",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "convert_alternative()"
+    ]
+  },
+  {
+    "objectID": "methodology.html",
+    "href": "methodology.html",
+    "title": "Comparison methodology",
+    "section": "",
+    "text": "The goal of each comparison is to answer one question: if you replace this SAS code with the R code, do your results change?"
+  },
+  {
+    "objectID": "methodology.html#the-method",
+    "href": "methodology.html#the-method",
+    "title": "Comparison methodology",
+    "section": "The method",
+    "text": "The method\n\nRun SAS on many inputs. Each comparison starts with a SAS program that covers far more cases than a typical analysis: every combination of a grid of inputs, plus hand-picked edge cases. SAS saves the results in .sas7bdat files.\nRun R on the same inputs. R reads the SAS data sets with haven::read_sas(). A .sas7bdat file stores numbers as 8-byte doubles, so R gets the exact same bits that SAS used. We don’t use CSV files, because writing a number as text and reading it back can change its last digits.\nCompare every result. We report how many results are identical, and how large the differences are when they are not. When a difference has a cause, such as a different definition of a p-value, the comparison page explains it."
+  },
+  {
+    "objectID": "methodology.html#versions",
+    "href": "methodology.html#versions",
+    "title": "Comparison methodology",
+    "section": "Versions",
+    "text": "Versions\n\n\n\n\n\n\n\nSAS\nSAS Viya V.04.00M0P060826, run from SAS Studio, Linux X64\n\n\nSAS options\nDECIMALCONV=COMPATIBLE (the default) unless a page says otherwise\n\n\nR\nR 4.6.1, on Apple Silicon (aarch64)\n\n\nsegue\nthe version on GitHub when the page was built\n\n\n\nThe R code on each page runs when the site is built, so the R output you see comes from the current version of segue."
+  },
+  {
+    "objectID": "methodology.html#what-agree-means",
+    "href": "methodology.html#what-agree-means",
+    "title": "Comparison methodology",
+    "section": "What “agree” means",
+    "text": "What “agree” means\nFloating-point results can differ in the last few bits for reasons that don’t matter, such as adding numbers in a different order. So each page reports what it can:\n\nIdentical: the same double, bit for bit. We use this for functions such as sas_round(), where the goal is to reproduce SAS exactly.\nLargest difference: the biggest absolute difference between the R and SAS values. We use this for statistical tests, where both programs compute the same formula with their own numerical code. A difference of about 1e-15 is the rounding error of a double."
+  },
+  {
+    "objectID": "methodology.html#get-segue",
+    "href": "methodology.html#get-segue",
+    "title": "Comparison methodology",
+    "section": "Get segue",
+    "text": "Get segue\n# install.packages(\"pak\")\npak::pak(\"posit-dev/segue\")"
+  },
+  {
+    "objectID": "comparisons/rounding.html",
+    "href": "comparisons/rounding.html",
+    "title": "Rounding numbers",
+    "section": "",
+    "text": "SAS ROUND(x, unit), w.d formats\n\n\nR segue::sas_round(), segue::sas_format()\n\n\nAgreement with SAS 99.95% of ROUND() results, 99.40% of 32.d results\nR’s round() and SAS’s ROUND() often give different answers. This is not a bug in either language. They follow different rules, and both work with numbers that the computer cannot store exactly. If you move a SAS program to R and use round(), some values in your tables can change in the last decimal place.\nsegue has two functions that give the SAS results in R:"
+  },
+  {
+    "objectID": "comparisons/rounding.html#round-to-a-whole-number",
+    "href": "comparisons/rounding.html#round-to-a-whole-number",
+    "title": "Rounding numbers",
+    "section": "Round to a whole number",
+    "text": "Round to a whole number\n\n\nSASDATA step\ndata halves;\n  input x;\n  whole = round(x);\ndatalines;\n0.5\n1.5\n2.5\n-2.5\n;\nrun;\n\n\n\n\n\n\n\nRsegue\n\nlibrary(segue)\n\nx &lt;- c(0.5, 1.5, 2.5, -2.5)\nsas_round(x)\n\n[1]  1  2  3 -3\n\n\n\n\nSAS rounds a value that is exactly halfway to the number farther from zero, so 2.5 becomes 3. R’s round() follows the IEC 60559 standard, which rounds halves to the even number, so 2.5 becomes 2:\n\n\n\n\n\nx\nSAS ROUND(x)\nsas_round(x)\nround(x)\n\n\n\n\n0.5\n1\n1\n0\n\n\n1.5\n2\n2\n2\n\n\n2.5\n3\n3\n2\n\n\n-2.5\n-3\n-3\n-2"
+  },
+  {
+    "objectID": "comparisons/rounding.html#round-to-two-decimal-places",
+    "href": "comparisons/rounding.html#round-to-two-decimal-places",
+    "title": "Rounding numbers",
+    "section": "Round to two decimal places",
+    "text": "Round to two decimal places\n\n\nSASDATA step\ndata cents;\n  input x;\n  cents = round(x, 0.01);\ndatalines;\n1.005\n2.675\n99.995\n;\nrun;\n\n\n\n\n\n\n\nRsegue\n\nx &lt;- c(1.005, 2.675, 99.995)\nsas_round(x, digits = 2)\n\n[1]   1.01   2.68 100.00\n\n\n\n\nHere the two languages differ for a second reason. The number 2.675 cannot be stored exactly as a binary double. The computer keeps the closest value it can, which is slightly less than 2.675:\n\nsprintf(\"%.20f\", 2.675)\n\n[1] \"2.67499999999999982236\"\n\n\nR’s round(2.675, 2) rounds that stored value, so the answer is 2.67. SAS treats values that are very close to halfway as halfway. The SAS documentation calls this “fuzzing”. So ROUND(2.675, 0.01) is 2.68, which is the answer you get when you round by hand.\n\n\n\n\n\nx\nSAS ROUND(x, 0.01)\nsas_round(x, 2)\nround(x, 2)\n\n\n\n\n1.005\n1.01\n1.01\n1.00\n\n\n2.675\n2.68\n2.68\n2.67\n\n\n99.995\n100.00\n100.00\n100.00\n\n\n\n\n\nsas_round() takes either digits, as round() does, or unit, as ROUND() does. Use unit for units that are not powers of ten:\n\n\nSASDATA step\nquarter = round(x, 0.25);\n\n\n\n\n\n\n\nRsegue\n\nsas_round(2.675, unit = 0.25)\n\n[1] 2.75"
+  },
+  {
+    "objectID": "comparisons/rounding.html#print-numbers-like-a-sas-format",
+    "href": "comparisons/rounding.html#print-numbers-like-a-sas-format",
+    "title": "Rounding numbers",
+    "section": "Print numbers like a SAS format",
+    "text": "Print numbers like a SAS format\nA SAS format such as 8.2 does not use ROUND(). It has its own rules, so segue has a separate function for it.\n\n\nSASPUT statement\ndata _null_;\n  input x;\n  put x 8.2;\ndatalines;\n1.005\n2.675\n99.995\n-0.001\n;\nrun;\n\n\n\n\n\n\n\nRsegue\n\nx &lt;- c(1.005, 2.675, 99.995, -0.001)\nsas_format(x, digits = 2)\n\n[1] \"  1.01\" \"  2.68\" \"100.00\" \" -0.00\"\n\n\n\n\nThree rules to keep in mind:\n\nHalfway values round up. As with ROUND(), 2.675 prints as 2.68. But formats use a much smaller tolerance than ROUND(), so sas_format() does not call sas_round().\nNegative values keep their sign. SAS prints -0.001 as -0.00. format(round(-0.001, 2), nsmall = 2) gives \"0.00\".\nAt most 15 significant digits. When a format needs more digits, SAS rounds to 15 significant digits and pads with zeros. sas_format() does the same.\n\n\n\n\n\n\n\nNoteCheck your DECIMALCONV= setting\n\n\n\nThese rules hold for the default SAS system option DECIMALCONV=COMPATIBLE. With DECIMALCONV=STDIEEE, SAS formats the exact binary value, so 2.675 prints as 2.67. sas_format() reproduces COMPATIBLE only.\n\n\n\n\n\nx\n8.2 with COMPATIBLE\n8.2 with STDIEEE\nsas_format(x, 2)\n\n\n\n\n1.005\n1.01\n1.00\n1.01\n\n\n2.675\n2.68\n2.67\n2.68\n\n\n99.995\n100.00\n100.00\n100.00"
+  },
+  {
+    "objectID": "comparisons/rounding.html#how-close-are-the-results",
+    "href": "comparisons/rounding.html#how-close-are-the-results",
+    "title": "Rounding numbers",
+    "section": "How close are the results?",
+    "text": "How close are the results?\nThe comparison ran SAS’s ROUND() on about 23,000 test values with 59 rounding units, then ran each R option on the same doubles. The values were read into R bit for bit from the SAS data sets, so any difference comes from the rounding and not from the inputs. The test values include every value with one decimal place in [-100, 100], every value with three decimal places in [-3, 3], and values a few units in the last place away from halfway points.\n\n\n\n\n\n\n\n\nFigure 1: Share of SAS ROUND(x, unit) results that each R option reproduces exactly.\n\n\n\n\n\nsas_round() gives the same double as SAS for every value with up to three decimal places. The few differences are values of 1e15 or more, or values divided by a tiny unit such as 1e-15. Those numbers have more than 15 significant digits, and SAS is not exact there either: ROUND(1000000000000000.5, 0.5) is 1000000000000001, although that value is already a multiple of 0.5.\nFor formats, sas_format() matches SAS’s 32.d output for 99.40% of 100,516 results. sprintf() matches 96.98%. The differences are values within a few units in the last place of a halfway point, and values shown with 15 or more digits, where SAS’s own digits are not consistent."
+  },
+  {
+    "objectID": "comparisons/rounding.html#other-sas-rounding-functions",
+    "href": "comparisons/rounding.html#other-sas-rounding-functions",
+    "title": "Rounding numbers",
+    "section": "Other SAS rounding functions",
+    "text": "Other SAS rounding functions\nsegue does not have functions for these yet. The closest R functions are:\n\n\n\n\n\n\n\n\nSAS\nR\nNotes\n\n\n\n\nROUNDE(x, unit)\nnone\nRounds halves to even, like round(), but with SAS’s fuzzing.\n\n\nROUNDZ(x, unit)\nnone\nNo fuzzing. ROUNDZ(2.675, 0.01) is still 2.68 because SAS divides by the unit first.\n\n\nINT(x)\ntrunc(x)\nSAS treats values within 1e-12 of an integer as that integer.\n\n\nFLOOR(x), CEIL(x)\nfloor(x), ceiling(x)\nSame fuzzing as INT(). FLOOR(1 - 1e-12) is 1.\n\n\nINTZ, FLOORZ, CEILZ\ntrunc(), floor(), ceiling()\nNo fuzzing. Identical except for subnormal numbers, which SAS treats as 0.\n\n\n\n\n\n\n\n\n\nTipTyping numbers in R tests\n\n\n\nR’s parser can turn some decimal text into a slightly different double than SAS does. For example, 1e300 in R is a few units in the last place away from SAS’s 1e300. If you compare R and SAS results in a test, read the SAS values from a .sas7bdat file with haven::read_sas() instead of typing them."
+  },
+  {
+    "objectID": "comparisons/index.html",
+    "href": "comparisons/index.html",
+    "title": "Comparisons",
+    "section": "",
+    "text": "segue is designed to help people move from SAS to R, with a focus on clinical statistics. A common question is “Will R give me the same results as I’m used to seeing in SAS?”\nWe’ve run a number of comparisons between segue and SAS for each function (and method) in the package. The help pages for those functions have Details sections that discuss methodological differences between the two implementations. The pages below link to those discussions but also describe comparison experiments and characterize any differences in results.\n\nExact test for a proportion (bin_prop_test())\nRank-based tests for numeric data (uncensored) (numeric_rank_test())",
+    "crumbs": [
+      "Comparisons"
+    ]
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html",
+    "href": "comparisons/bin-prop-test.html",
+    "title": "Testing Single Binomial Proportions",
+    "section": "",
+    "text": "bin_prop_test() is an interface to a set of statistial methods to test that \\(H_0: \\pi = \\pi_0\\) where \\(\\pi_0\\) is the null value. There is a section below that descibes the results for each method."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#experimental-setup",
+    "href": "comparisons/bin-prop-test.html#experimental-setup",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Experimental Setup",
+    "text": "Experimental Setup\nSince this function takes qualitative data as the input, we can look at the results over a range of both the number of events and the total number of trials. For each method value, the number of total events ranged from 2 to 50 data points. For segue and SAS, a compaison was made for\n\nEach possible value for the number of events within these ranges.\nThe three possible alternatives: \\(H_a: \\pi \\ne \\pi_0\\), \\(H_a: \\pi &gt; \\pi_0\\), and \\(H_a: \\pi &lt; \\pi_0\\)\n\\(\\pi_0 \\in \\{0.01, 0.25, 0.50\\}\\)\n\nTo measure the difference, we consider the absolute difference in the resulting p-values.\nResources:\n\nHelp Page Details Section\nlink to file code coverage"
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#exact-test-r-based-method-exact",
+    "href": "comparisons/bin-prop-test.html#exact-test-r-based-method-exact",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Exact Test (R-based): method = \"exact\"",
+    "text": "Exact Test (R-based): method = \"exact\"\nThere are no comparisons to make for this method; SAS does not compute the same type of test as the R equivalent."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#exact-test-sas-based-method-exact_sas",
+    "href": "comparisons/bin-prop-test.html#exact-test-sas-based-method-exact_sas",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Exact Test (SAS-based): method = \"exact_sas\"",
+    "text": "Exact Test (SAS-based): method = \"exact_sas\"\nFor one-sided p-values, Proc Freq computes both tails but reports only the smaller one:\n\nWhen \\(p_L \\le p_R\\), the left tail is reported (XPL_BIN) and the right tail (XPR_BIN) is missing.\nOtherwise, the right tail is reported and the left tail is missing.\n\nProc Freq computes the right tail as one minus the left tail at \\(x - 1\\):\n\\[\np_R = 1 - \\Pr(X \\le x - 1)\n\\]\nWhen \\(p_R\\) is small, \\(\\Pr(X \\le x - 1)\\) is close to 1 and the subtraction loses relative precision. For example, with \\(n = 6\\), \\(x = 6\\), and \\(p_0 = 0.01\\), \\(p_R = 10^{-12}\\), and SAS’s value is correct to only about four significant digits instead of the usual 15 or 16. Right tails below about \\(10^{-16}\\) come out as exactly 0.\nThe results are not identical to Proc Freq’s to the last bit. R’s stats::pbinom() and Proc Freq use different algorithms for the binomial distribution function, and their results usually differ by a few dozen units in the last place (at most a few hundred). This is random rounding error in both, not a bias in either. Over 11,466 combinations of \\(1 \\le x \\le n\\), \\(2 \\le n \\le 50\\), \\(p_0 \\in \\{0.01, 0.25, 0.5\\}\\), and the three alternatives, the p-values from exact_binom_test_sas() are within \\(5.5 \\times 10^{-14}\\) (absolute) of Proc Freq’s. Because of the cancellation, the agreement for small right tails is only absolute: a right tail that is 0 in one can be about \\(10^{-16}\\) in the other.\n\nTies\nWhen \\(p_0 = 0.5\\) and \\(x = n / 2\\), the two tails are exactly equal, and which tail is reported depends on rounding error. Proc Freq reported the right tail for some even \\(n\\) and the left tail for others, and segue can choose differently. For the 25 ties with \\(n \\le 50\\), Proc Freq reported the right tail in 14, so the NA is on the other alternative in those cases. The reported values differ from Proc Freq’s by at most \\(1.2 \\times 10^{-14}\\), as in the cases without ties. When the computed tails are equal, the left tail is reported. The two-sided p-value is 1 either way.\n\n\n\n\n\nAbsolute differences in code that test p-values using SAS’s approach to exact tests."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#score-test-method-score",
+    "href": "comparisons/bin-prop-test.html#score-test-method-score",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Score Test: method = \"score\"",
+    "text": "Score Test: method = \"score\"\nProc Freq only reports one of the two one-sided p-values for each test: the one in the direction of the observed deviation. The other is missing.\n\n\n\n\n\n\nWhich Proc Freq p-values are reported, by the sign of the score statistic.\n\n\nSign of z\nPL_BIN (less)\nPR_BIN (greater)\nP2_BIN (two.sided)\n\n\n\n\nz &gt; 0\nmissing\nreported\nreported\n\n\nz &lt; 0\nreported\nmissing\nreported\n\n\nz = 0\nreported (0.5)\nmissing\nreported (1)\n\n\n\n\n\n\n\nThe reported one-sided p-value is always the smaller tail, so it is never above 0.5. The larger tail is never produced. In the results, 3,822 of 11,466 rows are missing a p-value. Each of them is a one-sided test that points away from the data. No two-sided test’s p-value is missing. Some examples:\n\n\n\n\n\n\nExample SAS score test results.\n\n\nevents\ntotal\nnull p\nz\nalternative\np-value\n\n\n\n\n1\n2\n0.01\n6.96\ngreater\n1.65 × 10−12\n\n\n1\n2\n0.01\n6.96\nless\nmissing\n\n\n1\n2\n0.01\n6.96\ntwo.sided\n3.29 × 10−12\n\n\n1\n50\n0.25\n−3.76\ngreater\nmissing\n\n\n1\n50\n0.25\n−3.76\nless\n8.64 × 10−5\n\n\n1\n50\n0.25\n−3.76\ntwo.sided\n1.73 × 10−4\n\n\n\n\n\n\n\nTo assess the level of equivalence, each was tested at 3 null values (0.01, 0.25, 0.5) and three alternatives, which gives 11,466 tests per language. SAS has no value for 3,822 one-sided tests. The comparison drops those, leaving 7,644 tests: 3,822 two-sided, 2,897 greater and 925 lesser. R has 0 missing p-values.\nThe two methods showed good concordance, with absolute differences ranging from −1.22 × 10−15 to 8.33 × 10−16.\n\n\n\n\n\nAbsolute differences in score test p-values."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html",
+    "href": "comparisons/numeric-rank-test.html",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "",
+    "text": "numeric_rank_test() is an interface to a set of statistical methods to test whether the distribution of a numeric outcome differs between groups.\nThe function takes inputs:\nOne method estimates a stratified statistic, so a thrid qualitative variable is required for method = \"wilcoxon_stratified\".\nThese comparisons are specific to asymptotic test statistics since that is the method common to segue and SAS."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#experimental-setup",
+    "href": "comparisons/numeric-rank-test.html#experimental-setup",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Experimental Setup",
+    "text": "Experimental Setup\nThese methods are often used in clinical analyses as fallbacks for situations where parametric distributional assumptions of the data are not met for the intended hypothesis test (e.g., non-normal residuals for an ANOVA).\nTo evaluate equivalence between segue and R, we generated simulated data sets with an exponentially distributed outcome whose parameter differs across groups (but not strata). The data sets consisted of 200 data points. One grouping variable (x) contained two balanced groups, and another (z) had three roughly balanced groups, each with their own exponential parameter value.\nFor 100 simulated data sets, the comparison conditions were:\n\nAlternative hypotheses (when possible).\nFrequency of ties. Outcome data were rounded to either 10 or 1 decimal place. For the former, each outcome value has an overwhelming probability of being unique. For a single decimal place, the two-group data contained about 13.7 unique values (on average, out of 200) and the three-group case produced about 18 unique outcome values.\n\nThe simulation and rounding were computed in R.\nTo measure the difference, we consider the absolute difference in the resulting p-values.\nResources:\n\nHelp Page Details Section\nlink to file code coverage"
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#wilcoxon-rank-sum-test",
+    "href": "comparisons/numeric-rank-test.html#wilcoxon-rank-sum-test",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Wilcoxon Rank Sum Test",
+    "text": "Wilcoxon Rank Sum Test\nmethod = \"wilcoxon\"\nOf the total of 800 p-values computed for this comparison, 0 were missing. The two methods showed excellent concordance, with absolute differences ranging from −5.90 × 10−17 to 4.34 × 10−19.\n\n\n\n\n\nAbsolute differences in Wilcoxon test p-values."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#stratified-wilcoxon-rank-sum-test",
+    "href": "comparisons/numeric-rank-test.html#stratified-wilcoxon-rank-sum-test",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Stratified Wilcoxon Rank Sum Test",
+    "text": "Stratified Wilcoxon Rank Sum Test\nmethod = \"wilcoxon_stratified\"\nFor this test, only two-sided alternatives are available. Of the total of 400 p-values computed for this comparison, 0 were missing. The two methods also showed excellent concordance, with absolute differences ranging from −5.83 × 10−16 to 3.89 × 10−16.\n\n\n\n\n\nAbsolute differences in stratified Wilcoxon test p-values."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#kruskal-wallis-test",
+    "href": "comparisons/numeric-rank-test.html#kruskal-wallis-test",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Kruskal Wallis Test",
+    "text": "Kruskal Wallis Test\nmethod = \"kruskal_wallis\"\nFor this test, only two-sided alternatives are available. Of the total of 400 p-values computed for this comparison, 0 were missing. The two methods also showed excellent concordance, with absolute differences ranging from −2.14 × 10−14 to 4.52 × 10−15.\n\n\n\n\n\nAbsolute differences in Kruskal Wallis test p-values."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "segue",
+    "section": "",
+    "text": "Each page here takes a SAS step you already know, shows the R code that does the same job with the segue package, and reports how closely the results agree. Every comparison is checked by running both programs on thousands of inputs.\n\nBrowse the comparisons Methodology\n\n\n\n\nSASPROC FREQ\nproc freq data=trial;\n  tables response\n    / binomial(p=0.25 level=\"yes\");\n  exact binomial;\n  weight count;\nrun;\nXP2_BIN0.56971121420377\n\n\n\n\n\n\n\nRsegue\nlibrary(segue)\n\nbin_prop_test(\n  response,\n  method = \"exact_sas\",\n  null_value = 0.25\n)\np.value0.56971121420377"
+  },
+  {
+    "objectID": "index.html#comparisons",
+    "href": "index.html#comparisons",
+    "title": "segue",
+    "section": "Comparisons",
+    "text": "Comparisons\nSee all"
+  },
+  {
+    "objectID": "index.html#comparison-methodology",
+    "href": "index.html#comparison-methodology",
+    "title": "segue",
+    "section": "Comparison methodology",
+    "text": "Comparison methodology\nRead the details"
+  },
+  {
+    "objectID": "reference/bin_prop_test.html",
+    "href": "reference/bin_prop_test.html",
+    "title": "Test a Single Binomial Proportion",
+    "section": "",
+    "text": "Source: R/bin_prop_test.R",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#description",
+    "href": "reference/bin_prop_test.html#description",
+    "title": "Test a Single Binomial Proportion",
+    "section": "Description",
+    "text": "Description\nConducts a basic hypothesis test for a single Binomial proportion. This is a wrapper around functions such as binom.test() but takes a factor vector with two levels.",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#usage",
+    "href": "reference/bin_prop_test.html#usage",
+    "title": "Test a Single Binomial Proportion",
+    "section": "Usage",
+    "text": "Usage\nbin_prop_test(y, ...)\n\n## Default S3 method:\nbin_prop_test(y, ...)\n\n## S3 method for class 'factor'\nbin_prop_test(\n  y,\n  method = c(\"exact\", \"exact_sas\", \"score\"),\n  event_level = NULL,\n  null_value = 0.5,\n  alternative = \"two_sided\",\n  ...\n)",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#arguments",
+    "href": "reference/bin_prop_test.html#arguments",
+    "title": "Test a Single Binomial Proportion",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nArguments\nDescription\n\n\n\n\ny\nA factor vector with two levels.\n\n\n…\nNot currently used.\n\n\nmethod\nA single character string with possible values: • \"exact\": An exact test via binom.test(). • \"exact_sas\": An exact test via exact_binom_test_sas() that emulates SAS’s Proc Freq results. • \"score\": An asymptotic score test via prop.test().\n\n\nevent_level\nA single character value for the level of the factor that corresponds to the event of interest. The default is the first factor level.\n\n\nnull_value\nA single number in [0, 1] for the proportion under the null hypothesis.\n\n\nalternative\nA character value indicating the alternative hypothesis and must be one of \"two_sided\", \"greater\", or \"lesser\".",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#details",
+    "href": "reference/bin_prop_test.html#details",
+    "title": "Test a Single Binomial Proportion",
+    "section": "Details",
+    "text": "Details\nThis function performs one of several Frequentist hypothesis tests on a single Binomial proportion.\n‘\bm\be_\bt_\bh_\bo_\bd = “\be\bx_\ba_\bc_\bt”’:\nRsbinom.test()` implements the exact test described in Section 1.4 of Agresti (2012). Once the data have been transformed into the number of events and the total number of non-missing values, the code using default argument values is\nbinom.test(num_events, num_total, alternative = “two.sided”, p = 0.5)\nThere is no corresponding Proc Freq code; there are several methodological differences between the exact test produced by SAS and binom.test(). Using the terminology of Fay (2010):\n\nOne-sided p-values. Both use the same tail sums, P(X &lt;= x) and P(X &gt;= x).\n\n• binom.test() returns whichever tail you ask for.\n• Proc Freq keeps only the smaller tail, in variables XPL_BIN or XPR_BIN, and leaves the other variable missing.\n\nTwo-sided p-values.\n\n• binom.test() uses the “minlike” method (short for “minimum likelihood”): it adds the probabilities of every outcome no more likely than the observed one.\n• SAS uses the “central” method: twice the smaller tail, capped at 1. The two agree only when p_0 = 0.5, where the null distribution is symmetric.\n\nNumerical calculation (not a definition difference).\n\n• SAS`s right tail behaves as if it were computed as 1 - P(X &lt;= x - 1). That subtraction leaves an absolute error of about 1e-14.\n• R computes the upper tail directly.\n‘\bm\be_\bt_\bh_\bo_\bd = “\be\bx_\ba_\bc_\bt_\bs\ba_\bs”’:\nThis method mimics the results produced by:\nproc freq data={data set}; tables {analysis column} / binomial; exact binomial; run;\nIn the terms of Fay (2010), Proc Freq uses the “central” method: twice the smaller tail, capped at 1. This is also called “doubling” or “TST” by Hirji (2006).\n• One-sided p-values: only the smaller of the two tails is reported. If the requested tail is the larger one, the p-value is NA, as it is missing in SAS.\n• Two-sided p-value: twice the smaller tail, capped at 1 (the “central” method).\n• The right tail is computed as 1 - P(X &lt;= x - 1), as SAS does, so very small right tails lose precision and can be exactly 0.\nThe results agree with Proc Freq to about 1e-13 but are not identical to the last bit, because R and SAS use different algorithms for the binomial distribution function.\nThe underlying R function for this method is [binom_test_sas()], which gives more details for the comparison to SAS.\n‘\bm\be_\bt_\bh_\bo_\bd = “\bs\bc_\bo_\br_\be”’:\nThe score test produces a Z statistic that uses the null value to compute the variance in the denominator. To compute a two-sided p-value, compare the square of the Z statistic to a chi-squared distribution with a single degree of freedom. For a one-sided test, use the Z statistic and compare it to the appropriate standard normal tail.\nThis method`s defaults does not use a continuity correction (for SAS compatibility) and is is equivalent to\nprop.test(num_events, num_total, alternative = “two.sided”, p = 0.5, correct = FALSE)\nThe equivalent SAS code is\nproc freq data={data set}; tables {analysis column} / binomial(cl=score); run;\nThe SAS output data set has Z_BIN (the statistic), P2_BIN (two-sided p-value), PL_BIN (left-sided p-value) and PR_BIN (right-sided p-value). Proc Freq only reports one of the two one-sided p-values for each test: the one in the direction of the observed deviation. The other is missing.\nSign of z PL_BIN (less) PR_BIN (greater) P2_BIN (two.sided) z &gt; 0 missing reported reported z &lt; 0 reported missing reported z = 0 reported (0.5) missing reported\nThe reported one-sided p-value is always the smaller tail, so it is never above 0.5. The larger tail is never produced. In the results, 3,822 of 11,466 rows are missing a p-value. Each of them is a one-sided test that points away from the data. No two-sided test`s p-value is missing. Some examples:\nevents total null p z alternative p_value 1 2 0.01 6.96 greater 1.6e-12 1 2 0.01 6.96 less missing 1 2 0.01 6.96 two.sided 3.3e-12 1 50 0.25 -3.76 greater missing 1 50 0.25 -3.76 less 8.6e-05 1 50 0.25 -3.76 two.sided 1.73e-04\nTo assess the level of equivalence, each was tested at three null values (0.01, 0.25, 0.5) and three alternatives, which gives 11,466 tests per language. SAS has no value for 3,822 one-sided tests. The comparison drops those, leaving 7,644 tests: 3,822 two-sided, 2,897 greater and 925 lesser. R has no missing p-values.\nThe two methods showed good concordance, with absolute differences ranging from -1.2e-15 to 8.3e-16.",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#value",
+    "href": "reference/bin_prop_test.html#value",
+    "title": "Test a Single Binomial Proportion",
+    "section": "Value",
+    "text": "Value\nAn object with classes \"bin_prop_test\" and \"segue_object\" with elements\n• code: contains code in R and SAS for translate().\n• results: the results,\n• data_characteristics: characteristics of the data.\n• options: records options that were used by the function.",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#examples",
+    "href": "reference/bin_prop_test.html#examples",
+    "title": "Test a Single Binomial Proportion",
+    "section": "Examples",
+    "text": "Examples\n\nif (rlang::is_installed(\"modeldata\")) withAutoprint({ # examplesIf\ncog_ability &lt;- modeldata::ad_data$Class\nstr(cog_ability)\ntest_res &lt;- bin_prop_test(cog_ability)\ntest_res\n\n# Can be tidied to obtain a tibble of results:\ntidy(test_res)\n}) # examplesIf\n\n&gt; cog_ability &lt;- modeldata::ad_data$Class\n&gt; str(cog_ability)\n Factor w/ 2 levels \"Impaired\",\"Control\": 2 2 2 2 2 1 2 2 2 1 ...\n&gt; test_res &lt;- bin_prop_test(cog_ability)\n&gt; test_res\n\n\n&gt; tidy(test_res)\n# A tibble: 1 × 8\n  estimate statistic  p.value parameter conf.low conf.high method    alternative\n     &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;     &lt;chr&gt;      \n1    0.273        91 5.86e-17       333    0.226     0.325 Exact bi… two.sided",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#see-also",
+    "href": "reference/bin_prop_test.html#see-also",
+    "title": "Test a Single Binomial Proportion",
+    "section": "See Also",
+    "text": "See Also\nbinom.test(), prop.test(), broom::tidy.htest()",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/bin_prop_test.html#references",
+    "href": "reference/bin_prop_test.html#references",
+    "title": "Test a Single Binomial Proportion",
+    "section": "References",
+    "text": "References\nAgresti, A. 2013. Categorical Data Analysis. John Wiley and Sons Inc., Hoboken.\nFay, M. 2010. “Two-Sided Exact Tests and Matching Confidence Intervals for Discrete Data.” The R Journal 2 (1): 53–58. .\nHirji, K. 2006. Exact Analysis of Discrete Data. Chapman and Hall/CRC.\nCAMIS Working Group page on the Binomial Test: https://psiaims.github.io/CAMIS/Comp/r-sas_binomial_test.html",
+    "crumbs": [
+      "Reference",
+      "Statistical Analysis",
+      "bin_prop_test()"
+    ]
+  },
+  {
+    "objectID": "reference/index.html",
+    "href": "reference/index.html",
+    "title": "Reference",
+    "section": "",
+    "text": "Hypothesis tests\nbin_prop_test() bin_prop_test.default() bin_prop_test.factor()\nTest a Single Binomial Proportion\n\n\nRounding and formatting\nsas_round()\nRound Numbers the Same Way as SAS\nsas_format()\nFormat Numbers the Same Way as SAS\n\n\nTranslating between R and SAS\ntranslate() translate.default() translate.segue_object()\nShow Code in R and SAS for an Analysis\nsas_proc()\nWrite SAS Code for a Procedure\n\n\nHelpers\ntidy.segue_object()\nTurn a segue Object into a Tidy Tibble\nconvert_alternative()\nConvert the Alternative Hypothesis to the Values Used by Stats",
+    "crumbs": [
+      "Reference",
+      "All functions"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html",
+    "href": "reference/sas_proc.html",
+    "title": "Write SAS Code for a Procedure",
+    "section": "",
+    "text": "Source: R/sas-proc.R",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#description",
+    "href": "reference/sas_proc.html#description",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Description",
+    "text": "Description\nWrites the SAS code for one statistical procedure (proc) as text. Each statement is one argument: the argument name is the SAS keyword, and the value is the rest of the statement, written as you would write it in SAS. The most common statements, such as model and class, have their own arguments. Any other statement can also be passed by name.",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#usage",
+    "href": "reference/sas_proc.html#usage",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Usage",
+    "text": "Usage\nsas_proc(\n  proc,\n  ...,\n  class = NULL,\n  model = NULL,\n  tables = NULL,\n  var = NULL,\n  by = NULL,\n  where = NULL,\n  data = \"&dsn\",\n  options = NULL\n)",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#arguments",
+    "href": "reference/sas_proc.html#arguments",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\n\n\n\n\nArguments\nDescription\n\n\n\n\nproc\nA single string with the name of the proc, such as \"freq\" or \"mixed\". Any proc name works, but only the procs listed in “Default statements” get default statements.\n\n\n…\nOther statements, passed by name, such as lsmeans, strata, or output. Their values work the same way as for class and the other common statements. Use the same name more than once to repeat a statement.\n\n\nclass, model, tables, var, by, where\nCommon statements. Each value is a string, or a character vector that is joined with spaces. Use a slash for statement options, as in SAS, for example model = \"mpg = wt / clb\". If you do not pass a statement, the proc default is used, if there is one. Pass NULL to leave the statement out.\n\n\ndata\nA single string with the data set name, or NULL to leave out data=. The default is the &dsn placeholder. The data set must exist in SAS when you run the code, for example after you import mtcars from a CSV file.\n\n\noptions\nA character or numeric vector of options for the proc line. Unnamed values are written as they are, and named values are written as name=value. For example, c(\"n\", \"mean\", alpha = 0.05) gives n mean alpha=0.05.",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#details",
+    "href": "reference/sas_proc.html#details",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Details",
+    "text": "Details\nStatements are written in this order, no matter the order you pass them:\n\nclass\nThe main statement: tables, var, model, time, or paired\nAll other statements, in the order you pass them\nby, where, weight, freq, and id\noutput\n\nThe code ends with quit; for the interactive procs (anova, catmod, glm, and reg), and with run; for all other procs.",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#default-statements",
+    "href": "reference/sas_proc.html#default-statements",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Default statements",
+    "text": "Default statements\nIf you leave out a statement that the proc needs, sas_proc() adds it. Default statements use SAS macro variables, such as &row, as placeholders for the variable names.\nProc Default statements freq tables &row&col means, univariate var &var ttest class &group, var &var reg model &outcome = &x glm class &group, model &outcome = &group logistic model &outcome(event=‘1’) = &x mixed class &trt &subj, model &outcome = &trt lifetest time &time&censor(0) phreg model &time*&censor(0) = &trt\nOther procs have no default statements. To leave out a default statement, set it to NULL, for example class = NULL.",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#value",
+    "href": "reference/sas_proc.html#value",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Value",
+    "text": "Value\nAn object of class sas_proc. Printing it shows the code with syntax colors. Use as.character() to get the code as plain text, for example to write it to a .sas file.",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/sas_proc.html#examples",
+    "href": "reference/sas_proc.html#examples",
+    "title": "Write SAS Code for a Procedure",
+    "section": "Examples",
+    "text": "Examples\n\n# Default statements with placeholders\nsas_proc(\"freq\")\n\nproc freq data=&dsn;\n  tables &row*&col;\nrun;\n\n# lm(mpg ~ wt + hp, data = mtcars), with confidence limits\nsas_proc(\"reg\", data = \"mtcars\", model = \"mpg = wt hp / clb\")\n\nproc reg data=mtcars;\n  model mpg = wt hp / clb;\nquit;\n\n# t.test(mpg ~ am, data = mtcars, conf.level = 0.90)\nsas_proc(\n  \"ttest\",\n  data = \"mtcars\",\n  class = \"am\",\n  var = \"mpg\",\n  options = c(alpha = 0.1)\n)\n\nproc ttest data=mtcars alpha=0.1;\n  class am;\n  var mpg;\nrun;",
+    "crumbs": [
+      "Reference",
+      "Translating between R and SAS",
+      "sas_proc()"
+    ]
+  },
+  {
+    "objectID": "reference/tidy.segue_object.html",
+    "href": "reference/tidy.segue_object.html",
+    "title": "Turn a segue Object into a Tidy Tibble",
+    "section": "",
+    "text": "Source: R/segue.R",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "tidy()"
+    ]
+  },
+  {
+    "objectID": "reference/tidy.segue_object.html#description",
+    "href": "reference/tidy.segue_object.html#description",
+    "title": "Turn a segue Object into a Tidy Tibble",
+    "section": "Description",
+    "text": "Description\nThis method tidies the original result, if it can.",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "tidy()"
+    ]
+  },
+  {
+    "objectID": "reference/tidy.segue_object.html#usage",
+    "href": "reference/tidy.segue_object.html#usage",
+    "title": "Turn a segue Object into a Tidy Tibble",
+    "section": "Usage",
+    "text": "Usage\n## S3 method for class 'segue_object'\ntidy(x, ...)",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "tidy()"
+    ]
+  },
+  {
+    "objectID": "reference/tidy.segue_object.html#arguments",
+    "href": "reference/tidy.segue_object.html#arguments",
+    "title": "Turn a segue Object into a Tidy Tibble",
+    "section": "Arguments",
+    "text": "Arguments\n\n\n\nArguments\nDescription\n\n\n\n\nx\nAn object to be converted into a tidy tibble::tibble().\n\n\n…\nAdditional arguments to tidying method.",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "tidy()"
+    ]
+  },
+  {
+    "objectID": "reference/tidy.segue_object.html#value",
+    "href": "reference/tidy.segue_object.html#value",
+    "title": "Turn a segue Object into a Tidy Tibble",
+    "section": "Value",
+    "text": "Value\nA tibble.",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "tidy()"
+    ]
+  },
+  {
+    "objectID": "reference/tidy.segue_object.html#examples",
+    "href": "reference/tidy.segue_object.html#examples",
+    "title": "Turn a segue Object into a Tidy Tibble",
+    "section": "Examples",
+    "text": "Examples\n\nif (rlang::is_installed(\"modeldata\")) withAutoprint({ # examplesIf\ncog_ability &lt;- modeldata::ad_data$Class\ntest_res &lt;- bin_prop_test(cog_ability)\ntidy(test_res)\n}) # examplesIf\n\n&gt; cog_ability &lt;- modeldata::ad_data$Class\n&gt; test_res &lt;- bin_prop_test(cog_ability)\n&gt; tidy(test_res)\n# A tibble: 1 × 8\n  estimate statistic  p.value parameter conf.low conf.high method    alternative\n     &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;     &lt;chr&gt;      \n1    0.273        91 5.86e-17       333    0.226     0.325 Exact bi… two.sided",
+    "crumbs": [
+      "Reference",
+      "Helpers",
+      "tidy()"
+    ]
+  }
+]

@@ -1,0 +1,253 @@
+/* quarto syntax highlight colors */
+:root {
+  --quarto-hl-kw-color: #2F3E9E;
+  --quarto-hl-cf-color: #2F3E9E;
+  --quarto-hl-bu-color: #6A3FA0;
+  --quarto-hl-fu-color: #0F6E5E;
+  --quarto-hl-st-color: #9A4A12;
+  --quarto-hl-ch-color: #9A4A12;
+  --quarto-hl-sc-color: #9A4A12;
+  --quarto-hl-vs-color: #9A4A12;
+  --quarto-hl-ss-color: #9A4A12;
+  --quarto-hl-co-color: #6B7785;
+  --quarto-hl-do-color: #6B7785;
+  --quarto-hl-cv-color: #6B7785;
+  --quarto-hl-an-color: #6B7785;
+  --quarto-hl-dv-color: #A3216B;
+  --quarto-hl-bn-color: #A3216B;
+  --quarto-hl-fl-color: #A3216B;
+  --quarto-hl-cn-color: #A3216B;
+  --quarto-hl-dt-color: #A3216B;
+  --quarto-hl-pp-color: #8B3A9E;
+  --quarto-hl-ex-color: #8B3A9E;
+  --quarto-hl-va-color: #B0451C;
+  --quarto-hl-op-color: #4A5563;
+  --quarto-hl-ot-color: #2F3E9E;
+  --quarto-hl-at-color: #6A3FA0;
+  --quarto-hl-im-color: #2F3E9E;
+  --quarto-hl-in-color: #6B7785;
+  --quarto-hl-wa-color: #B0451C;
+  --quarto-hl-al-color: #B0451C;
+  --quarto-hl-er-color: #B0451C;
+  --quarto-hl-re-color: #6B7785;
+}
+
+/* other quarto variables */
+:root {
+  --quarto-font-monospace: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* syntax highlight based on Pandoc's rules */
+pre > code.sourceCode > span {
+  color: #1F2933;
+  font-style: inherit;
+}
+
+code.sourceCode > span {
+  color: #1F2933;
+  font-style: inherit;
+}
+
+div.sourceCode,
+div.sourceCode pre.sourceCode {
+  color: #1F2933;
+  font-style: inherit;
+}
+
+/* Normal */
+code span {
+  color: #1F2933;
+  font-style: inherit;
+}
+
+/* Alert */
+code span.al {
+  color: #B0451C;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Annotation */
+code span.an {
+  color: #6B7785;
+  font-style: italic;
+}
+
+/* Attribute */
+code span.at {
+  color: #6A3FA0;
+  font-style: inherit;
+}
+
+/* BaseN */
+code span.bn {
+  color: #A3216B;
+  font-style: inherit;
+}
+
+/* BuiltIn */
+code span.bu {
+  color: #6A3FA0;
+  font-style: inherit;
+}
+
+/* ControlFlow */
+code span.cf {
+  color: #2F3E9E;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Char */
+code span.ch {
+  color: #9A4A12;
+  font-style: inherit;
+}
+
+/* Constant */
+code span.cn {
+  color: #A3216B;
+  font-style: inherit;
+}
+
+/* Comment */
+code span.co {
+  color: #6B7785;
+  font-style: italic;
+}
+
+/* CommentVar */
+code span.cv {
+  color: #6B7785;
+  font-style: italic;
+}
+
+/* Documentation */
+code span.do {
+  color: #6B7785;
+  font-style: italic;
+}
+
+/* DataType */
+code span.dt {
+  color: #A3216B;
+  font-style: inherit;
+}
+
+/* DecVal */
+code span.dv {
+  color: #A3216B;
+  font-style: inherit;
+}
+
+/* Error */
+code span.er {
+  color: #B0451C;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Extension */
+code span.ex {
+  color: #8B3A9E;
+  font-style: italic;
+}
+
+/* Float */
+code span.fl {
+  color: #A3216B;
+  font-style: inherit;
+}
+
+/* Function */
+code span.fu {
+  color: #0F6E5E;
+  font-style: inherit;
+}
+
+/* Import */
+code span.im {
+  color: #2F3E9E;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Information */
+code span.in {
+  color: #6B7785;
+  font-style: inherit;
+}
+
+/* Keyword */
+code span.kw {
+  color: #2F3E9E;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Operator */
+code span.op {
+  color: #4A5563;
+  font-style: inherit;
+}
+
+/* Other */
+code span.ot {
+  color: #2F3E9E;
+  font-style: inherit;
+}
+
+/* Preprocessor */
+code span.pp {
+  color: #8B3A9E;
+  font-style: inherit;
+}
+
+/* RegionMarker */
+code span.re {
+  color: #6B7785;
+  font-style: inherit;
+}
+
+/* SpecialChar */
+code span.sc {
+  color: #9A4A12;
+  font-style: inherit;
+}
+
+/* SpecialString */
+code span.ss {
+  color: #9A4A12;
+  font-style: inherit;
+}
+
+/* String */
+code span.st {
+  color: #9A4A12;
+  font-style: inherit;
+}
+
+/* Variable */
+code span.va {
+  color: #B0451C;
+  font-style: inherit;
+}
+
+/* VerbatimString */
+code span.vs {
+  color: #9A4A12;
+  font-style: inherit;
+}
+
+/* Warning */
+code span.wa {
+  color: #B0451C;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+.prevent-inlining {
+  content: "</";
+}
+
+/*# sourceMappingURL=716c1621d67115dc572806471afb89f8.css.map */
