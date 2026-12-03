@@ -1,0 +1,151 @@
+35   /* ROUNDING_SEGUE_SAS VERSION 2026-11-23.1 */
+36   
+37   /*
+38     SAS ROUND(), ROUNDE() and ROUNDZ() for the test cases of segue's
+39     sas_round(), so that the skipped segue tests can be settled.
+40   
+41     Bump the version above (and in %let program_version below) on every edit,
+42     so the log and the results show which revision produced them.
+43   
+44     The cases are copied from segue's
+45     tests/testthat/fixtures/sas-round/cases.csv (commit 88db420, 540 rows) as
+46     datalines below, so no file needs to be uploaded. The columns are
+47     id | source | x_hex | unit_hex, where the hex columns are the 64-bit IEEE
+48     754 patterns of x and the rounding unit (big-endian, as read and written by
+49     the SAS HEX16. informat and format, e.g. 1 -> 3FF0000000000000).
+50   
+51     Output (written to comparisons-data/results via vsub)
+52     ------
+53     rounding_segue_sas    one row per (case, function): x, unit, result, the
+54                           hex patterns of all three, and err = 1 when SAS set
+55                           _ERROR_. For units that SAS rejects (e.g. subnormal
+56                           units), the result is missing and the log has an
+57                           "invalid argument" note; this is expected.
+58   
+59     In R, segue's tests/testthat/fixtures/sas-round/make-sas-observed.R
+60     checks that the inputs match cases.csv and turns the ROUND() results into
+61     the test fixture sas-results.csv.
+62   */
+63   
+64   %let program_version = 2026-11-23.1;
+65   %put NOTE: rounding_segue_sas.sas version &program_version;
+NOTE: rounding_segue_sas.sas version 2026-11-23.1
+66   
+67   /* Close all ODS destinations so batch runs do not write an HTML results file */
+68   ods _all_ close;
+69   
+70   /* res aliases WORK; vsub downloads res.* into comparisons-data/results
+71      before the session ends */
+72   libname res "%sysfunc(pathname(work))";
+NOTE: Libref RES refers to the same physical library as WORK.
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: 
+      /opt/sas/viya/config/var/tmp/compsrv/default/f453ce0c-303e-4434-914e-a1ba0f699520/SAS_work5BBA0000017A_sas-compute-server-1298
+      8428-49d1-4fda-881a-aa13ecd0b022-3566
+73   
+74   data cases;
+75     length id 8 source $20 x_hex unit_hex $16;
+76     infile datalines dlm='|' truncover;
+77     input id source :$char20. x_hex :$char16. unit_hex :$char16.;
+78     x = input(x_hex, hex16.);
+79     unit = input(unit_hex, hex16.);
+80   datalines;
+
+NOTE: The data set WORK.CASES has 540 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+621  ;
+622  run;
+623  
+624  /* Each function is evaluated in its own row. _ERROR_ is reset after every
+625     call, so a rejected argument is recorded (err = 1) instead of dumping rows
+626     to the log. */
+627  
+628  data res.rounding_segue_sas;
+629    length fun $8 result_hex $16 program_version $32 sysvlong $64;
+630    set cases;
+631    program_version = "&program_version";
+632    sysvlong = "&sysvlong";
+633  
+634    _error_ = 0;
+635    fun = 'ROUND';
+636    result = round(x, unit);
+637    result_hex = put(result, hex16.);
+638    err = _error_;
+639    _error_ = 0;
+640    output;
+641  
+642    fun = 'ROUNDE';
+643    result = rounde(x, unit);
+644    result_hex = put(result, hex16.);
+645    err = _error_;
+646    _error_ = 0;
+647    output;
+648  
+649    fun = 'ROUNDZ';
+650    result = roundz(x, unit);
+651    result_hex = put(result, hex16.);
+652    err = _error_;
+653    _error_ = 0;
+654    output;
+655  
+656    keep id source fun x x_hex unit unit_hex result result_hex err
+657         program_version sysvlong;
+658  run;
+
+NOTE: Argument 2 to function ROUND(1,0) at line 636 column 12 is invalid.
+NOTE: Argument 2 to function ROUNDE(1,0) at line 643 column 12 is invalid.
+NOTE: Argument 2 to function ROUNDZ(1,0) at line 650 column 12 is invalid.
+NOTE: Argument 2 to function ROUND(1,0) at line 636 column 12 is invalid.
+NOTE: Argument 2 to function ROUNDE(1,0) at line 643 column 12 is invalid.
+NOTE: Argument 2 to function ROUNDZ(1,0) at line 650 column 12 is invalid.
+NOTE: Mathematical operations could not be performed at the following places. The results of the operations have been set to 
+      missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      2 at 636:12   2 at 643:12   2 at 650:12   
+NOTE: There were 540 observations read from the data set WORK.CASES.
+NOTE: The data set RES.ROUNDING_SEGUE_SAS has 1620 observations and 12 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+659  
+660  /* Row count and number of missing results, for the log (expect 1620 rows).
+661     PUT them, since all ODS destinations are closed and a printed SELECT would
+662     only raise "No output destinations active". */
+663  proc sql noprint;
+664    create table _counts as
+665    select fun, count(*) as n, sum(missing(result)) as n_missing,
+666           sum(err) as n_err
+667      from res.rounding_segue_sas
+668      group by fun;
+NOTE: Table WORK._COUNTS created, with 3 rows and 4 columns.
+
+669  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+670  
+671  data _null_;
+672    set _counts;
+673    put fun= n= n_missing= n_err=;
+674  run;
+
+fun=ROUND n=540 n_missing=2 n_err=2
+fun=ROUNDE n=540 n_missing=2 n_err=2
+fun=ROUNDZ n=540 n_missing=2 n_err=2
+NOTE: There were 3 observations read from the data set WORK._COUNTS.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+675  
+

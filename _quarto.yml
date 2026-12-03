@@ -5,6 +5,8 @@ project:
   render:
     - "*.qmd"
     - "!README.md"
+  resources:
+    - CNAME
 
 pkgsite:
   reference:
@@ -40,7 +42,7 @@ website:
   title: "segue"
   description: "SAS analyses, written in R with the segue package"
   favicon: assets/mark.svg
-  site-url: https://posit-dev.github.io/segue-web
+  site-url: https://segue.posit.co
   repo-url: https://github.com/posit-dev/segue
   page-navigation: true
   search:
@@ -51,14 +53,14 @@ website:
     logo: assets/mark.svg
     logo-alt: "segue"
     left:
-      - text: "Design"
-        href: design.qmd
-      - text: "Comparisons"
-        href: comparisons/index.qmd
       - text: "Reference"
         href: reference/index.qmd
+      - text: "Comparisons"
+        href: comparisons/index.qmd
       - text: "Methodology"
         href: methodology.qmd
+      - text: "Design"
+        href: design.qmd        
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue
@@ -67,25 +69,13 @@ website:
         aria-label: segue on GitHub
 
   sidebar:
-    - id: comparisons
-      title: "Comparisons"
-      style: floating
-      contents:
-        - text: "All comparisons"
-          href: comparisons/index.qmd
-        - comparisons/rounding.qmd
-        - section: "Binomial proportion"
-          contents:
-            - comparisons/binomial-score-test.qmd
-            - comparisons/binomial-exact-test.qmd
-
     - id: reference
       title: "Reference"
       style: floating
       contents:
         - text: "All functions"
           href: reference/index.qmd
-        - section: "Hypothesis tests"
+        - section: "Statistical Analysis"
           contents:
             - text: "bin_prop_test()"
               href: reference/bin_prop_test.qmd
@@ -107,6 +97,10 @@ website:
               href: reference/tidy.segue_object.qmd
             - text: "convert_alternative()"
               href: reference/convert_alternative.qmd
+    - id: comparisons
+      title: "Comparisons"
+      contents:
+          href: comparisons/index.qmd
 
   page-footer:
     left: "segue helps SAS users write their analyses in R."

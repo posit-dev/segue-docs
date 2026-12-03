@@ -1,0 +1,135 @@
+
+R version 4.5.2 (2025-10-31) -- "[Not] Part in a Rumble"
+Copyright (C) 2025 The R Foundation for Statistical Computing
+Platform: aarch64-apple-darwin20
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> library(tidyverse)
+── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.2.0
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.4     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+> library(haven)
+> library(sessioninfo)
+> 
+> # ------------------------------------------------------------------------------
+> 
+> r_res <-
++   readRDS("comparisons-data/results/nrt_wilcoxon_strata_r.rds") |>
++   mutate(language = "r") |>
++   select(-statistic)
+> sas_res <-
++   read_sas("comparisons-data/results/nrt_wilcoxon_strata_sas.sas7bdat") |>
++   mutate(language = "sas") |>
++   select(-statistic, -parameter)
+> 
+> # ------------------------------------------------------------------------------
+> 
+> nrt_wilcoxon_strata_compare <-
++   bind_rows(r_res, sas_res) |>
++   select(-starts_with("mean")) |>
++   filter(alternative == "two_sided") |>
++   pivot_wider(
++     id_cols = c(method, digits, alternative, seed),
++     names_from = language,
++     values_from = p.value
++   ) |>
++   mutate(tol_abs = r - sas, tol_abs_log = log10(r) - log10(sas))
+> 
+> 
+> signif(range(nrt_wilcoxon_strata_compare$tol_abs), 2)
+[1] -5.8e-16  3.9e-16
+> 
+> # ------------------------------------------------------------------------------
+> 
+> saveRDS(
++   nrt_wilcoxon_strata_compare,
++   file = "comparisons-data/results/nrt_wilcoxon_strata_compare.rds"
++ )
+> 
+> # ------------------------------------------------------------------------------
+> 
+> session_info()
+─ Session info ───────────────────────────────────────────────────────────────
+ setting  value
+ version  R version 4.5.2 (2025-10-31)
+ os       macOS 27.2
+ system   aarch64, darwin20
+ ui       X11
+ language (EN)
+ collate  en_US.UTF-8
+ ctype    en_US.UTF-8
+ tz       America/New_York
+ date     2026-11-23
+ pandoc   3.9 @ /opt/homebrew/bin/pandoc
+ quarto   1.10.15 @ /usr/local/bin/quarto
+
+─ Packages ───────────────────────────────────────────────────────────────────
+ package      * version date (UTC) lib source
+ cli            3.6.6   2026-04-09 [1] CRAN (R 4.5.2)
+ dplyr        * 1.2.1   2026-04-03 [1] CRAN (R 4.5.2)
+ farver         2.1.2   2024-05-13 [1] RSPM
+ forcats      * 1.0.1   2025-09-25 [1] RSPM
+ generics       0.1.4   2025-05-09 [1] RSPM
+ ggplot2      * 4.0.4   2026-11-14 [1] CRAN (R 4.5.2)
+ glue           1.8.1   2026-04-17 [1] CRAN (R 4.5.2)
+ gtable         0.3.6   2024-10-25 [1] CRAN (R 4.5.0)
+ haven        * 2.5.5   2025-05-30 [1] CRAN (R 4.5.0)
+ hms            1.1.4   2025-10-17 [1] RSPM
+ lifecycle      1.0.5   2026-01-08 [1] CRAN (R 4.5.2)
+ lubridate    * 1.9.5   2026-02-04 [1] CRAN (R 4.5.2)
+ magrittr       2.0.5   2026-04-04 [1] CRAN (R 4.5.2)
+ pillar         1.11.1  2025-09-17 [1] CRAN (R 4.5.0)
+ pkgconfig      2.0.3   2019-09-22 [1] CRAN (R 4.5.0)
+ purrr        * 1.2.2   2026-04-10 [1] CRAN (R 4.5.2)
+ R6             2.6.1   2025-02-15 [1] CRAN (R 4.5.0)
+ RColorBrewer   1.1-3   2022-04-03 [1] RSPM
+ readr        * 2.2.0   2026-02-19 [1] CRAN (R 4.5.2)
+ rlang          1.2.0   2026-04-06 [1] CRAN (R 4.5.2)
+ S7             0.2.1   2025-11-14 [1] CRAN (R 4.5.2)
+ scales         1.4.0   2025-04-24 [1] RSPM
+ sessioninfo  * 1.2.4   2026-06-04 [1] CRAN (R 4.5.2)
+ stringi        1.8.7   2025-03-27 [1] CRAN (R 4.5.0)
+ stringr      * 1.6.0   2025-11-04 [1] CRAN (R 4.5.0)
+ tibble       * 3.3.1   2026-01-11 [1] CRAN (R 4.5.2)
+ tidyr        * 1.3.2   2025-12-19 [1] CRAN (R 4.5.2)
+ tidyselect     1.2.1   2024-03-11 [1] CRAN (R 4.5.0)
+ tidyverse    * 2.0.0   2023-02-22 [1] RSPM
+ timechange     0.4.0   2026-01-29 [1] CRAN (R 4.5.2)
+ tzdb           0.5.0   2025-03-15 [1] CRAN (R 4.5.0)
+ vctrs          0.7.3   2026-04-11 [1] CRAN (R 4.5.2)
+ withr          3.0.2   2024-10-28 [1] CRAN (R 4.5.0)
+
+ [1] /Users/max/Library/R/arm64/4.5/library
+ [2] /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/library
+ * ── Packages attached to the search path.
+
+──────────────────────────────────────────────────────────────────────────────
+> 
+> # ------------------------------------------------------------------------------
+> 
+> if (!interactive()) {
++   q("no")
++ }
+> proc.time()
+   user  system elapsed 
+  0.688   0.134   0.962 

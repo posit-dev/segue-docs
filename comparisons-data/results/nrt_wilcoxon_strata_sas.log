@@ -1,0 +1,335 @@
+35   /* NRT_WILCOXON_STRATA_SAS VERSION 2026-11-23.1 */
+36   
+37   /*
+38     SAS version of nrt_wilcoxon_strata.R: stratified Wilcoxon
+39     rank-sum (van Elteren) test of y_1 between the two levels of x, with
+40     strata z.
+41   
+42     Bump the version above (and in %let program_version below) on every edit,
+43     so the log and the info data set show which revision produced the results.
+44   
+45     The data are simulated in R (PROC R) with the same code and seeds as the R
+46     script: for digits in 10 and 1, and seed i in 1:100, set.seed(i) is called
+47     right before sim_skewed_data(200, decimals = digits). The code of
+48     sim_skewed_data() is copied from code/sim_skewed_data.R.
+49   
+50     The van Elteren test is the "Row Mean Scores Differ" CMH statistic from
+51     PROC FREQ with modified ridit scores (TABLES z*x*y_1 / CMH2
+52     SCORES=MODRIDIT). The values are saved exactly as PROC FREQ reports them
+53     (OUTPUT CMH); they are only relabeled:
+54   
+55       statistic = CMHRMS     (chi-square; R reports the signed Z, so this is
+56                               Z^2)
+57       parameter = DF_CMHRMS
+58       p.value   = P_CMHRMS   (alternative = "two_sided")
+59   
+60     PROC FREQ does not report one-sided p-values for this test, so there is one
+61     row per simulation (R has three: two_sided, lesser, greater).
+62   
+63     Output (written to comparisons-data/results via vsub)
+64     ------
+65     nrt_wilcoxon_strata_sas       wilcoxon_strata_r columns
+66                                   (plus language = "sas"),
+67                                   plus parameter
+68     nrt_wilcoxon_strata_info_sas  one row: program, SAS, and R
+69                                   versions and settings
+70   */
+71   
+72   %let program_version = 2026-11-23.1;
+73   %put NOTE: nrt_wilcoxon_strata_sas.sas version &program_version;
+NOTE: nrt_wilcoxon_strata_sas.sas version 2026-11-23.1
+74   
+75   /* Close all ODS destinations so batch runs do not write an HTML results file */
+76   ods _all_ close;
+77   
+78   /* Allow R-style variable names such as p.value in the saved results */
+79   options validvarname=any;
+80   
+81   /* res aliases WORK; vsub downloads res.* into comparisons-data/results
+82      before the session ends */
+83   libname res "%sysfunc(pathname(work))";
+NOTE: Libref RES refers to the same physical library as WORK.
+NOTE: Libref RES was successfully assigned as follows: 
+      Engine:        V9 
+      Physical Name: 
+      /opt/sas/viya/config/var/tmp/compsrv/default/cce258d8-d4e2-40f4-9567-d7afb64b41ea/SAS_workC7C20000017E_sas-compute-server-547d
+      72ed-1862-45eb-9170-b58d53840524-3564
+84   
+85   %let num_sim = 100;
+86   %let sample_size = 200;
+87   
+88   /* ---------------------------------------------------------------------------
+89      Simulate the data in R
+90   --------------------------------------------------------------------------- */
+91   
+92   proc r;
+93   submit
+NOTE: R initialized.
+93 !       ;
+94   sim_skewed_data <-
+95     function(size = 100,
+96              x_shift = 3,
+97              z_shift = c(1, -1),
+98              seed = sample.int(10^5, 1),
+99              decimals = 10) {
+100      require(dplyr)
+101      res <- data.frame(x = rep_len(LETTERS[1:2], size), z = rep_len(letters[1:3], size))
+102      res$x <- factor(res$x)
+103      res$z <- factor(res$z)
+104  
+105      rate_x <- if_else(res$x == "A", 3, 3 + x_shift)
+106      rate_z <- case_when(res$z == "a" ~ 3 + z_shift[1],
+107                          res$z == "b" ~ 3 + z_shift[2],
+108                          TRUE ~ 3)
+109      res$y_1 <- round(rexp(size, rate_x), digits = decimals)
+110      res$y_2 <- round(rexp(size, rate_z), digits = decimals)
+111      res$y_3 <- round(rexp(size, rate_x + rate_z - 3), digits = decimals)
+112  
+113      res
+114    }
+115  
+116  num_sim <- 100
+117  sims <- NULL
+118  for (digits in c(10, 1)) {
+119    for (i in 1:num_sim) {
+120      set.seed(i)
+121      dat <- sim_skewed_data(200, decimals = digits)
+122      dat$x <- as.character(dat$x)
+123      dat$z <- as.character(dat$z)
+124      dat$seed <- i
+125      dat$digits <- digits
+126      dat$row <- seq_len(nrow(dat))
+127      sims <- rbind(sims, dat)
+128    }
+129  }
+130  
+131  r_info <- data.frame(
+132    r_version = R.version.string,
+133    r_platform = R.version$platform,
+134    r_rng_kind = paste(RNGkind(), collapse = " "),
+135    dplyr_version = as.character(packageVersion("dplyr")),
+136    sim_skewed_data_code = paste(deparse(sim_skewed_data), collapse = "\n")
+137  )
+138  
+139  df2sd(sims, "work.sims")
+140  df2sd(r_info, "work.r_info")
+141  endsubmit;
+142  run;
+
+143  options nonotes varlenchk=nowarn;
+          libname _I9611 parquet '/tmp/RtmphPGYIv/';
+
+143!                                                                                                  data work.sims;
+
+143! length x $1 z $1 ;
+            set _I9611.sims;
+          run;
+          libname _I9611 clear;
+
+          filename _rmfile
+143! '/tmp/RtmphPGYIv//sims.parquet';
+          data _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+
+143!    options notes varlenchk=warn;
+%put NOTE: Character variable lengths adjusted to match maximum observed values in the R data
+143! frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+144  options nonotes varlenchk=nowarn;
+          libname _I2746 parquet '/tmp/RtmphPGYIv/';
+
+144!                                                                                                  data work.r_info;
+
+144! length r_version $28 r_platform $19 r_rng_kind $36 dplyr_version $5 sim_skewed_data_code $635 ;
+            set _I2746.r_info;
+
+144!           run;
+          libname _I2746 clear;
+
+          filename _rmfile '/tmp/RtmphPGYIv//r_info.parquet';
+          data
+144! _null_; rc = fdelete('_rmfile'); run;
+          filename _rmfile clear;
+          options notes varlenchk=warn;
+%put NOTE:
+144! Character variable lengths adjusted to match maximum observed values in the R data frame;
+NOTE: Character variable lengths adjusted to match maximum observed values in the R data frame
+Loading required package: dplyr
+Attaching package: ‘dplyr’
+The following objects are masked from ‘package:stats’:
+    filter, lag
+The following objects are masked from ‘package:base’:
+    intersect, setdiff, setequal, union
+[df2sd] SUCCESS: R data frame (40000 x 8) exported to SAS dataset work.sims
+[df2sd] SUCCESS: R data frame (1 x 5) exported to SAS dataset work.r_info
+NOTE: PROCEDURE R used (Total process time):
+      real time           2.08 seconds
+      cpu time            0.19 seconds
+      
+
+145  
+146  /* R's loops run digits = 10 first, then digits = 1 */
+147  proc sort data=sims;
+148    by descending digits seed row;
+149  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.SIMS has 40000 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+150  
+151  proc sql noprint;
+152    select count(*) into :n_rows_sims trimmed from sims;
+153  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+154  
+155  %put NOTE: &n_rows_sims rows received from R (expected 40000);
+NOTE: 40000 rows received from R (expected 40000)
+156  
+157  /* ---------------------------------------------------------------------------
+158     Group means of y_1 (mean_x_A, mean_x_B)
+159  --------------------------------------------------------------------------- */
+160  
+161  proc means data=sims noprint nway;
+162    by descending digits seed;
+163    class x;
+164    var y_1;
+165    output out=means_long mean=mean_y;
+166  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.MEANS_LONG has 400 observations and 6 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+167  
+168  proc transpose data=means_long out=means(drop=_name_) prefix=mean_x_;
+169    by descending digits seed;
+170    id x;
+171    var mean_y;
+172  run;
+
+NOTE: There were 400 observations read from the data set WORK.MEANS_LONG.
+NOTE: The data set WORK.MEANS has 200 observations and 4 variables.
+NOTE: PROCEDURE TRANSPOSE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+173  
+174  /* ---------------------------------------------------------------------------
+175     Van Elteren test
+176  --------------------------------------------------------------------------- */
+177  
+178  proc freq data=sims noprint;
+179    by descending digits seed;
+180    tables z*x*y_1 / cmh2 scores=modridit;
+181    output out=ve cmhrms;
+182  run;
+
+NOTE: There were 40000 observations read from the data set WORK.SIMS.
+NOTE: The data set WORK.VE has 200 observations and 6 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+183  
+184  data results;
+185    length method $50 alternative $9;
+186    merge ve means;
+187    by descending digits seed;
+188    method = "stratified Wilcoxon rank-sum (van Elteren)";
+189    alternative = "two_sided";
+190    statistic = cmhrms;
+191    parameter = df_cmhrms;
+192    p_value = p_cmhrms;
+193    keep statistic parameter p_value method alternative seed mean_x_A mean_x_B
+194         digits;
+195  run;
+
+NOTE: Variable cmhrms is uninitialized.
+NOTE: Variable df_cmhrms is uninitialized.
+NOTE: There were 200 observations read from the data set WORK.VE.
+NOTE: There were 200 observations read from the data set WORK.MEANS.
+NOTE: The data set WORK.RESULTS has 200 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+196  
+197  /* Column order of the R results (parameter placed as in the R Kruskal-Wallis
+198     results) */
+199  proc sql;
+200    create table res.nrt_wilcoxon_strata_sas as
+201    select statistic, parameter, p_value as 'p.value'n, method, alternative,
+202           seed, mean_x_A, mean_x_B, digits, "sas" as language
+203    from results;
+NOTE: Table RES.NRT_WILCOXON_STRATA_SAS created, with 200 rows and 10 columns.
+
+204  quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+205  
+206  /* ---------------------------------------------------------------------------
+207     Program, SAS, and R information
+208  --------------------------------------------------------------------------- */
+209  
+210  data sas_info;
+211    length program $64 program_version $32 sysvlong $64 sysver $16
+212           sysscp $32 sysscpl $64 syshostinfolong $256 encoding $32
+213           decimalconv $32 procedures $256 digits_values $16;
+214    program         = "nrt_wilcoxon_strata_sas.sas";
+215    program_version = "&program_version";
+216    sysvlong        = symget('sysvlong');
+217    sysver          = symget('sysver');
+218    sysscp          = symget('sysscp');
+219    sysscpl         = symget('sysscpl');
+220    syshostinfolong = symget('syshostinfolong');
+221    encoding        = symget('sysencoding');
+222    decimalconv     = getoption('decimalconv');
+223    procedures      = "PROC FREQ TABLES z*x*y_1 / CMH2 SCORES=MODRIDIT, " ||
+224                      "OUTPUT CMH (Row Mean Scores Differ); " ||
+225                      "PROC MEANS for group means";
+226    num_sim         = &num_sim;
+227    sample_size     = &sample_size;
+228    digits_values   = "10 1";
+229    n_rows_sims     = &n_rows_sims;
+230    run_datetime    = datetime();
+231    format run_datetime datetime20.;
+232  run;
+
+NOTE: The data set WORK.SAS_INFO has 1 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+233  
+234  data res.nrt_wilcoxon_strata_info_sas;
+235    merge sas_info r_info;
+236  run;
+
+NOTE: There were 1 observations read from the data set WORK.SAS_INFO.
+NOTE: There were 1 observations read from the data set WORK.R_INFO.
+NOTE: The data set RES.NRT_WILCOXON_STRATA_INFO_SAS has 1 observations and 20 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+237  
+
