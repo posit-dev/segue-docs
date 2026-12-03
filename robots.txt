@@ -1,1 +1,1 @@
-Sitemap: https://posit-dev.github.io/segue-web/sitemap.xml
+Sitemap: https://segue.posit.co/sitemap.xml

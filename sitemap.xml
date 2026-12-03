@@ -1,59 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/translate.html</loc>
-    <lastmod>2026-12-03T19:56:26.826Z</lastmod>
+    <loc>https://segue.posit.co/reference/translate.html</loc>
+    <lastmod>2026-12-03T21:48:33.024Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/sas_round.html</loc>
-    <lastmod>2026-12-03T19:56:26.724Z</lastmod>
+    <loc>https://segue.posit.co/reference/sas_round.html</loc>
+    <lastmod>2026-12-03T21:48:32.929Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/sas_format.html</loc>
-    <lastmod>2026-12-03T19:56:26.592Z</lastmod>
+    <loc>https://segue.posit.co/reference/sas_format.html</loc>
+    <lastmod>2026-12-03T21:48:32.820Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/convert_alternative.html</loc>
-    <lastmod>2026-12-03T19:56:26.449Z</lastmod>
+    <loc>https://segue.posit.co/reference/convert_alternative.html</loc>
+    <lastmod>2026-12-03T21:48:32.700Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/methodology.html</loc>
-    <lastmod>2026-12-03T19:46:28.445Z</lastmod>
+    <loc>https://segue.posit.co/methodology.html</loc>
+    <lastmod>2026-12-03T21:41:24.259Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/comparisons/rounding.html</loc>
-    <lastmod>2026-12-03T19:46:28.444Z</lastmod>
+    <loc>https://segue.posit.co/design.html</loc>
+    <lastmod>2026-12-03T21:41:24.259Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/comparisons/index.html</loc>
-    <lastmod>2026-12-03T19:46:28.444Z</lastmod>
+    <loc>https://segue.posit.co/comparisons/numeric-rank-test.html</loc>
+    <lastmod>2026-12-03T21:41:24.258Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/comparisons/bin-prop-test.html</loc>
-    <lastmod>2026-12-03T19:46:28.444Z</lastmod>
+    <loc>https://segue.posit.co/comparisons/bin-prop-test.html</loc>
+    <lastmod>2026-12-03T21:41:24.258Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/comparisons/numeric-rank-test.html</loc>
-    <lastmod>2026-12-03T19:46:28.444Z</lastmod>
+    <loc>https://segue.posit.co/comparisons/index.html</loc>
+    <lastmod>2026-12-03T21:41:24.258Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/index.html</loc>
-    <lastmod>2026-12-03T19:46:28.445Z</lastmod>
+    <loc>https://segue.posit.co/comparisons/rounding.html</loc>
+    <lastmod>2026-12-03T21:41:24.258Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/bin_prop_test.html</loc>
-    <lastmod>2026-12-03T19:56:26.413Z</lastmod>
+    <loc>https://segue.posit.co/index.html</loc>
+    <lastmod>2026-12-03T21:41:24.259Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/index.html</loc>
-    <lastmod>2026-12-03T19:56:26.834Z</lastmod>
+    <loc>https://segue.posit.co/reference/bin_prop_test.html</loc>
+    <lastmod>2026-12-03T21:48:32.668Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/sas_proc.html</loc>
-    <lastmod>2026-12-03T19:56:26.670Z</lastmod>
+    <loc>https://segue.posit.co/reference/index.html</loc>
+    <lastmod>2026-12-03T21:48:33.031Z</lastmod>
   </url>
   <url>
-    <loc>https://posit-dev.github.io/segue-web/reference/tidy.segue_object.html</loc>
-    <lastmod>2026-12-03T19:56:26.779Z</lastmod>
+    <loc>https://segue.posit.co/reference/sas_proc.html</loc>
+    <lastmod>2026-12-03T21:48:32.883Z</lastmod>
+  </url>
+  <url>
+    <loc>https://segue.posit.co/reference/tidy.segue_object.html</loc>
+    <lastmod>2026-12-03T21:48:32.977Z</lastmod>
   </url>
 </urlset>

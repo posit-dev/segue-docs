@@ -371,6 +371,121 @@
     "text": "Get segue\n# install.packages(\"pak\")\npak::pak(\"posit-dev/segue\")"
   },
   {
+    "objectID": "design.html",
+    "href": "design.html",
+    "title": "Design Principles for segue",
+    "section": "",
+    "text": "This document describes the motivation and design goals of segue. It’s not mandatory reading but should help users understand our goals and motivations."
+  },
+  {
+    "objectID": "design.html#why-segue",
+    "href": "design.html#why-segue",
+    "title": "Design Principles for segue",
+    "section": "Why Segue",
+    "text": "Why Segue\nsegue is not a technical marvel; it is repackaging existing tools in R and mostly focuses on non-technical aspects of software:\n\ndiscoverability: make it easier to find what you need.\nunderstandable: make documentation and error messages helpful and informative.\n\ncompatibility: how does it work relative to more familiar tools.\ntrustworthy: explicitly describe how the code is validated.\n\nThe package name implies that we are trying to get users somewhere they are not. Our motivation is to help users who are transitioning from SAS to R (perhaps not by choice). Moving between the two systems can be jarring, and segue can help someone getting started in R. While the package emphasizes closely reproducing previous SAS work, it is intended as a gateway to R."
+  },
+  {
+    "objectID": "design.html#make-r-functions-discoverable",
+    "href": "design.html#make-r-functions-discoverable",
+    "title": "Design Principles for segue",
+    "section": "Make R functions discoverable",
+    "text": "Make R functions discoverable\nR code lives either in the base R packages (e.g., stats, tools, etc.) or in contributed packages. The latter contains the vast majority of the code that you will interface with. The problem with both sources is that their interfaces are often unpredictable, inconsistent, and/or opaque. For example, as a graduate student new to the language, I looked for a matrix inversion function (maybe called inv()). This does not exist, but the function to solve a system of equations (solve()) can do it.\nR is based on the S language, and R and S have mostly the same syntax. S was first developed in the 1970s, and a lot has changed since then. segue takes the stance that most users work with data frames, so our interfaces use these instead of raw vectors. We also have more capacity for naming functions than in the previous century, so segue tries to be explicit. For example, it is difficult to know that the difference in test statistics produced by binom.test() and prop.test() from their names. We also optimize for tab-completion.\nR packages, on average, are not much better. For example, the code to sort a data frame by a variable (descending order) is very different:\n# Base R\ndata_sorted &lt;- data[, order(-data$x), drop = FALSE]\n\n# data.table package\ndata_sorted &lt;- setorder[data, -x]\n\n# dplyr package\ndata_sorted &lt;- arrange(data, desc(x))\nPackages also differ in implementation when it comes to statistical choices. For example, some hypothesis tests use continuity corrections by default, and others do not.\nComing from SAS, this can be perplexing. SAS has the advantage of a single, monolithic way to compute models and statistics, so you never really have the option to use a different test configuration."
+  },
+  {
+    "objectID": "design.html#better-r-interfaces",
+    "href": "design.html#better-r-interfaces",
+    "title": "Design Principles for segue",
+    "section": "Better R interfaces",
+    "text": "Better R interfaces\nOutside of images and text data, almost all data is tabular; rows are data instances or samples, and columns are variables. Most modern tools use a syntax centered on the general concept of a data frame. segue is centered around data frames.\nBase R can assume that the data interface should be vectors or summary statistics. For example, tests for a proportion have the interface:\nbinom.test(number_of_events, total_samples)\nwhich is not helpful if your data are in columns of a data frame. Another example is that the function that does a Chi-squared test of association has the syntax:\n# Abbreviated syntax:\nchisq.test(x, y = NULL, ...)\nand the help file states:\n\nx can be “a numeric vector or matrix. x and y can also both be factors.” (it can also be a table object).\ny is “a numeric vector; ignored if x is a matrix.”\n\nThat is helpful but barely actionable.\nThe t-test function is slightly better since it has multiple interfaces:\n# Vector-based interface\nt.test(x, y = NULL, ...)\n\n# Formula-based interface, taking a data frame\nt.test(formula, data, ...)\nHowever, all interfaces preclude running these computations many times, conditional on some “by” variable.\nInterfaces for data analysis software are discussed in the “Why Tidiness is Important for Modeling” in the Kuhn and Silge (2022). That references the idea of designing for humans described in Wickham et al. (2019). These philosophical aspects of software design also inform segue’s design."
+  },
+  {
+    "objectID": "design.html#avoid-right-and-wrong",
+    "href": "design.html#avoid-right-and-wrong",
+    "title": "Design Principles for segue",
+    "section": "Avoid “Right” and “Wrong”",
+    "text": "Avoid “Right” and “Wrong”\nR and SAS can differ a lot in how they do computations. Some of these differences matter in a meaningful way; others don’t.\nOur principle for segue is to\n\nDon’t view any implementation as the gold standard.\nAccommodate both approaches whenever possible but choose a sensible default.\nOutline the differences in defaults and optional arguments.\nInvestigate apples-to-apples numerical comparisons to give users a sense of how substantial any differences in results are."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html",
+    "href": "comparisons/numeric-rank-test.html",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "",
+    "text": "numeric_rank_test() is an interface to a set of statistical methods to test whether the distribution of a numeric outcome differs between groups.\nThe function takes inputs:\nOne method estimates a stratified statistic, so a thrid qualitative variable is required for method = \"wilcoxon_stratified\".\nThese comparisons are specific to asymptotic test statistics since that is the method common to segue and SAS."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#experimental-setup",
+    "href": "comparisons/numeric-rank-test.html#experimental-setup",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Experimental Setup",
+    "text": "Experimental Setup\nThese methods are often used in clinical analyses as fallbacks for situations where parametric distributional assumptions of the data are not met for the intended hypothesis test (e.g., non-normal residuals for an ANOVA).\nTo evaluate equivalence between segue and R, we generated simulated data sets with an exponentially distributed outcome whose parameter differs across groups (but not strata). The data sets consisted of 200 data points. One grouping variable (x) contained two balanced groups, and another (z) had three roughly balanced groups, each with their own exponential parameter value.\nFor 100 simulated data sets, the comparison conditions were:\n\nAlternative hypotheses (when possible).\nFrequency of ties. Outcome data were rounded to either 10 or 1 decimal place. For the former, each outcome value has an overwhelming probability of being unique. For a single decimal place, the two-group data contained about 13.7 unique values (on average, out of 200) and the three-group case produced about 18 unique outcome values.\n\nThe simulation and rounding were computed in R.\nTo measure the difference, we consider the absolute difference in the resulting p-values.\nResources:\n\nHelp Page Details Section\nlink to file code coverage"
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#wilcoxon-rank-sum-test",
+    "href": "comparisons/numeric-rank-test.html#wilcoxon-rank-sum-test",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Wilcoxon Rank Sum Test",
+    "text": "Wilcoxon Rank Sum Test\nmethod = \"wilcoxon\"\nOf the total of 800 p-values computed for this comparison, 0 were missing. The two methods showed excellent concordance, with absolute differences ranging from −5.90 × 10−17 to 4.34 × 10−19.\n\n\n\n\n\nAbsolute differences in Wilcoxon test p-values."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#stratified-wilcoxon-rank-sum-test",
+    "href": "comparisons/numeric-rank-test.html#stratified-wilcoxon-rank-sum-test",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Stratified Wilcoxon Rank Sum Test",
+    "text": "Stratified Wilcoxon Rank Sum Test\nmethod = \"wilcoxon_stratified\"\nFor this test, only two-sided alternatives are available. Of the total of 400 p-values computed for this comparison, 0 were missing. The two methods also showed excellent concordance, with absolute differences ranging from −5.83 × 10−16 to 3.89 × 10−16.\n\n\n\n\n\nAbsolute differences in stratified Wilcoxon test p-values."
+  },
+  {
+    "objectID": "comparisons/numeric-rank-test.html#kruskal-wallis-test",
+    "href": "comparisons/numeric-rank-test.html#kruskal-wallis-test",
+    "title": "Testing Numeric Data Using Rank-Based Statistics",
+    "section": "Kruskal Wallis Test",
+    "text": "Kruskal Wallis Test\nmethod = \"kruskal_wallis\"\nFor this test, only two-sided alternatives are available. Of the total of 400 p-values computed for this comparison, 0 were missing. The two methods also showed excellent concordance, with absolute differences ranging from −2.14 × 10−14 to 4.52 × 10−15.\n\n\n\n\n\nAbsolute differences in Kruskal Wallis test p-values."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html",
+    "href": "comparisons/bin-prop-test.html",
+    "title": "Testing Single Binomial Proportions",
+    "section": "",
+    "text": "bin_prop_test() is an interface to a set of statistial methods to test that \\(H_0: \\pi = \\pi_0\\) where \\(\\pi_0\\) is the null value. There is a section below that descibes the results for each method."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#experimental-setup",
+    "href": "comparisons/bin-prop-test.html#experimental-setup",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Experimental Setup",
+    "text": "Experimental Setup\nSince this function takes qualitative data as the input, we can look at the results over a range of both the number of events and the total number of trials. For each method value, the number of total events ranged from 2 to 50 data points. For segue and SAS, a compaison was made for\n\nEach possible value for the number of events within these ranges.\nThe three possible alternatives: \\(H_a: \\pi \\ne \\pi_0\\), \\(H_a: \\pi &gt; \\pi_0\\), and \\(H_a: \\pi &lt; \\pi_0\\)\n\\(\\pi_0 \\in \\{0.01, 0.25, 0.50\\}\\)\n\nTo measure the difference, we consider the absolute difference in the resulting p-values.\nResources:\n\nHelp Page Details Section\nlink to file code coverage"
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#exact-test-r-based-method-exact",
+    "href": "comparisons/bin-prop-test.html#exact-test-r-based-method-exact",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Exact Test (R-based): method = \"exact\"",
+    "text": "Exact Test (R-based): method = \"exact\"\nThere are no comparisons to make for this method; SAS does not compute the same type of test as the R equivalent."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#exact-test-sas-based-method-exact_sas",
+    "href": "comparisons/bin-prop-test.html#exact-test-sas-based-method-exact_sas",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Exact Test (SAS-based): method = \"exact_sas\"",
+    "text": "Exact Test (SAS-based): method = \"exact_sas\"\nFor one-sided p-values, Proc Freq computes both tails but reports only the smaller one:\n\nWhen \\(p_L \\le p_R\\), the left tail is reported (XPL_BIN) and the right tail (XPR_BIN) is missing.\nOtherwise, the right tail is reported and the left tail is missing.\n\nProc Freq computes the right tail as one minus the left tail at \\(x - 1\\):\n\\[\np_R = 1 - \\Pr(X \\le x - 1)\n\\]\nWhen \\(p_R\\) is small, \\(\\Pr(X \\le x - 1)\\) is close to 1 and the subtraction loses relative precision. For example, with \\(n = 6\\), \\(x = 6\\), and \\(p_0 = 0.01\\), \\(p_R = 10^{-12}\\), and SAS’s value is correct to only about four significant digits instead of the usual 15 or 16. Right tails below about \\(10^{-16}\\) come out as exactly 0.\nThe results are not identical to Proc Freq’s to the last bit. R’s stats::pbinom() and Proc Freq use different algorithms for the binomial distribution function, and their results usually differ by a few dozen units in the last place (at most a few hundred). This is random rounding error in both, not a bias in either. Over 11,466 combinations of \\(1 \\le x \\le n\\), \\(2 \\le n \\le 50\\), \\(p_0 \\in \\{0.01, 0.25, 0.5\\}\\), and the three alternatives, the p-values from exact_binom_test_sas() are within \\(5.5 \\times 10^{-14}\\) (absolute) of Proc Freq’s. Because of the cancellation, the agreement for small right tails is only absolute: a right tail that is 0 in one can be about \\(10^{-16}\\) in the other.\n\nTies\nWhen \\(p_0 = 0.5\\) and \\(x = n / 2\\), the two tails are exactly equal, and which tail is reported depends on rounding error. Proc Freq reported the right tail for some even \\(n\\) and the left tail for others, and segue can choose differently. For the 25 ties with \\(n \\le 50\\), Proc Freq reported the right tail in 14, so the NA is on the other alternative in those cases. The reported values differ from Proc Freq’s by at most \\(1.2 \\times 10^{-14}\\), as in the cases without ties. When the computed tails are equal, the left tail is reported. The two-sided p-value is 1 either way.\n\n\n\n\n\nAbsolute differences in code that test p-values using SAS’s approach to exact tests."
+  },
+  {
+    "objectID": "comparisons/bin-prop-test.html#score-test-method-score",
+    "href": "comparisons/bin-prop-test.html#score-test-method-score",
+    "title": "Testing Single Binomial Proportions",
+    "section": "Score Test: method = \"score\"",
+    "text": "Score Test: method = \"score\"\nProc Freq only reports one of the two one-sided p-values for each test: the one in the direction of the observed deviation. The other is missing.\n\n\n\n\n\n\nWhich Proc Freq p-values are reported, by the sign of the score statistic.\n\n\nSign of z\nPL_BIN (less)\nPR_BIN (greater)\nP2_BIN (two.sided)\n\n\n\n\nz &gt; 0\nmissing\nreported\nreported\n\n\nz &lt; 0\nreported\nmissing\nreported\n\n\nz = 0\nreported (0.5)\nmissing\nreported (1)\n\n\n\n\n\n\n\nThe reported one-sided p-value is always the smaller tail, so it is never above 0.5. The larger tail is never produced. In the results, 3,822 of 11,466 rows are missing a p-value. Each of them is a one-sided test that points away from the data. No two-sided test’s p-value is missing. Some examples:\n\n\n\n\n\n\nExample SAS score test results.\n\n\nevents\ntotal\nnull p\nz\nalternative\np-value\n\n\n\n\n1\n2\n0.01\n6.96\ngreater\n1.65 × 10−12\n\n\n1\n2\n0.01\n6.96\nless\nmissing\n\n\n1\n2\n0.01\n6.96\ntwo.sided\n3.29 × 10−12\n\n\n1\n50\n0.25\n−3.76\ngreater\nmissing\n\n\n1\n50\n0.25\n−3.76\nless\n8.64 × 10−5\n\n\n1\n50\n0.25\n−3.76\ntwo.sided\n1.73 × 10−4\n\n\n\n\n\n\n\nTo assess the level of equivalence, each was tested at 3 null values (0.01, 0.25, 0.5) and three alternatives, which gives 11,466 tests per language. SAS has no value for 3,822 one-sided tests. The comparison drops those, leaving 7,644 tests: 3,822 two-sided, 2,897 greater and 925 lesser. R has 0 missing p-values.\nThe two methods showed good concordance, with absolute differences ranging from −1.22 × 10−15 to 8.33 × 10−16.\n\n\n\n\n\nAbsolute differences in score test p-values."
+  },
+  {
+    "objectID": "comparisons/index.html",
+    "href": "comparisons/index.html",
+    "title": "Comparisons",
+    "section": "",
+    "text": "segue is designed to help people move from SAS to R, with a focus on clinical statistics. A common question is “Will R give me the same results as I’m used to seeing in SAS?”\nWe’ve run a number of comparisons between segue and SAS for each function (and method) in the package. The help pages for those functions have Details sections that discuss methodological differences between the two implementations. The pages below link to those discussions but also describe comparison experiments and characterize any differences in results.\n\nExact test for a proportion (bin_prop_test())\nRank-based tests for numeric data (uncensored) (numeric_rank_test())",
+    "crumbs": [
+      "Comparisons"
+    ]
+  },
+  {
     "objectID": "comparisons/rounding.html",
     "href": "comparisons/rounding.html",
     "title": "Rounding numbers",
@@ -411,86 +526,6 @@
     "title": "Rounding numbers",
     "section": "Other SAS rounding functions",
     "text": "Other SAS rounding functions\nsegue does not have functions for these yet. The closest R functions are:\n\n\n\n\n\n\n\n\nSAS\nR\nNotes\n\n\n\n\nROUNDE(x, unit)\nnone\nRounds halves to even, like round(), but with SAS’s fuzzing.\n\n\nROUNDZ(x, unit)\nnone\nNo fuzzing. ROUNDZ(2.675, 0.01) is still 2.68 because SAS divides by the unit first.\n\n\nINT(x)\ntrunc(x)\nSAS treats values within 1e-12 of an integer as that integer.\n\n\nFLOOR(x), CEIL(x)\nfloor(x), ceiling(x)\nSame fuzzing as INT(). FLOOR(1 - 1e-12) is 1.\n\n\nINTZ, FLOORZ, CEILZ\ntrunc(), floor(), ceiling()\nNo fuzzing. Identical except for subnormal numbers, which SAS treats as 0.\n\n\n\n\n\n\n\n\n\nTipTyping numbers in R tests\n\n\n\nR’s parser can turn some decimal text into a slightly different double than SAS does. For example, 1e300 in R is a few units in the last place away from SAS’s 1e300. If you compare R and SAS results in a test, read the SAS values from a .sas7bdat file with haven::read_sas() instead of typing them."
-  },
-  {
-    "objectID": "comparisons/index.html",
-    "href": "comparisons/index.html",
-    "title": "Comparisons",
-    "section": "",
-    "text": "segue is designed to help people move from SAS to R, with a focus on clinical statistics. A common question is “Will R give me the same results as I’m used to seeing in SAS?”\nWe’ve run a number of comparisons between segue and SAS for each function (and method) in the package. The help pages for those functions have Details sections that discuss methodological differences between the two implementations. The pages below link to those discussions but also describe comparison experiments and characterize any differences in results.\n\nExact test for a proportion (bin_prop_test())\nRank-based tests for numeric data (uncensored) (numeric_rank_test())",
-    "crumbs": [
-      "Comparisons"
-    ]
-  },
-  {
-    "objectID": "comparisons/bin-prop-test.html",
-    "href": "comparisons/bin-prop-test.html",
-    "title": "Testing Single Binomial Proportions",
-    "section": "",
-    "text": "bin_prop_test() is an interface to a set of statistial methods to test that \\(H_0: \\pi = \\pi_0\\) where \\(\\pi_0\\) is the null value. There is a section below that descibes the results for each method."
-  },
-  {
-    "objectID": "comparisons/bin-prop-test.html#experimental-setup",
-    "href": "comparisons/bin-prop-test.html#experimental-setup",
-    "title": "Testing Single Binomial Proportions",
-    "section": "Experimental Setup",
-    "text": "Experimental Setup\nSince this function takes qualitative data as the input, we can look at the results over a range of both the number of events and the total number of trials. For each method value, the number of total events ranged from 2 to 50 data points. For segue and SAS, a compaison was made for\n\nEach possible value for the number of events within these ranges.\nThe three possible alternatives: \\(H_a: \\pi \\ne \\pi_0\\), \\(H_a: \\pi &gt; \\pi_0\\), and \\(H_a: \\pi &lt; \\pi_0\\)\n\\(\\pi_0 \\in \\{0.01, 0.25, 0.50\\}\\)\n\nTo measure the difference, we consider the absolute difference in the resulting p-values.\nResources:\n\nHelp Page Details Section\nlink to file code coverage"
-  },
-  {
-    "objectID": "comparisons/bin-prop-test.html#exact-test-r-based-method-exact",
-    "href": "comparisons/bin-prop-test.html#exact-test-r-based-method-exact",
-    "title": "Testing Single Binomial Proportions",
-    "section": "Exact Test (R-based): method = \"exact\"",
-    "text": "Exact Test (R-based): method = \"exact\"\nThere are no comparisons to make for this method; SAS does not compute the same type of test as the R equivalent."
-  },
-  {
-    "objectID": "comparisons/bin-prop-test.html#exact-test-sas-based-method-exact_sas",
-    "href": "comparisons/bin-prop-test.html#exact-test-sas-based-method-exact_sas",
-    "title": "Testing Single Binomial Proportions",
-    "section": "Exact Test (SAS-based): method = \"exact_sas\"",
-    "text": "Exact Test (SAS-based): method = \"exact_sas\"\nFor one-sided p-values, Proc Freq computes both tails but reports only the smaller one:\n\nWhen \\(p_L \\le p_R\\), the left tail is reported (XPL_BIN) and the right tail (XPR_BIN) is missing.\nOtherwise, the right tail is reported and the left tail is missing.\n\nProc Freq computes the right tail as one minus the left tail at \\(x - 1\\):\n\\[\np_R = 1 - \\Pr(X \\le x - 1)\n\\]\nWhen \\(p_R\\) is small, \\(\\Pr(X \\le x - 1)\\) is close to 1 and the subtraction loses relative precision. For example, with \\(n = 6\\), \\(x = 6\\), and \\(p_0 = 0.01\\), \\(p_R = 10^{-12}\\), and SAS’s value is correct to only about four significant digits instead of the usual 15 or 16. Right tails below about \\(10^{-16}\\) come out as exactly 0.\nThe results are not identical to Proc Freq’s to the last bit. R’s stats::pbinom() and Proc Freq use different algorithms for the binomial distribution function, and their results usually differ by a few dozen units in the last place (at most a few hundred). This is random rounding error in both, not a bias in either. Over 11,466 combinations of \\(1 \\le x \\le n\\), \\(2 \\le n \\le 50\\), \\(p_0 \\in \\{0.01, 0.25, 0.5\\}\\), and the three alternatives, the p-values from exact_binom_test_sas() are within \\(5.5 \\times 10^{-14}\\) (absolute) of Proc Freq’s. Because of the cancellation, the agreement for small right tails is only absolute: a right tail that is 0 in one can be about \\(10^{-16}\\) in the other.\n\nTies\nWhen \\(p_0 = 0.5\\) and \\(x = n / 2\\), the two tails are exactly equal, and which tail is reported depends on rounding error. Proc Freq reported the right tail for some even \\(n\\) and the left tail for others, and segue can choose differently. For the 25 ties with \\(n \\le 50\\), Proc Freq reported the right tail in 14, so the NA is on the other alternative in those cases. The reported values differ from Proc Freq’s by at most \\(1.2 \\times 10^{-14}\\), as in the cases without ties. When the computed tails are equal, the left tail is reported. The two-sided p-value is 1 either way.\n\n\n\n\n\nAbsolute differences in code that test p-values using SAS’s approach to exact tests."
-  },
-  {
-    "objectID": "comparisons/bin-prop-test.html#score-test-method-score",
-    "href": "comparisons/bin-prop-test.html#score-test-method-score",
-    "title": "Testing Single Binomial Proportions",
-    "section": "Score Test: method = \"score\"",
-    "text": "Score Test: method = \"score\"\nProc Freq only reports one of the two one-sided p-values for each test: the one in the direction of the observed deviation. The other is missing.\n\n\n\n\n\n\nWhich Proc Freq p-values are reported, by the sign of the score statistic.\n\n\nSign of z\nPL_BIN (less)\nPR_BIN (greater)\nP2_BIN (two.sided)\n\n\n\n\nz &gt; 0\nmissing\nreported\nreported\n\n\nz &lt; 0\nreported\nmissing\nreported\n\n\nz = 0\nreported (0.5)\nmissing\nreported (1)\n\n\n\n\n\n\n\nThe reported one-sided p-value is always the smaller tail, so it is never above 0.5. The larger tail is never produced. In the results, 3,822 of 11,466 rows are missing a p-value. Each of them is a one-sided test that points away from the data. No two-sided test’s p-value is missing. Some examples:\n\n\n\n\n\n\nExample SAS score test results.\n\n\nevents\ntotal\nnull p\nz\nalternative\np-value\n\n\n\n\n1\n2\n0.01\n6.96\ngreater\n1.65 × 10−12\n\n\n1\n2\n0.01\n6.96\nless\nmissing\n\n\n1\n2\n0.01\n6.96\ntwo.sided\n3.29 × 10−12\n\n\n1\n50\n0.25\n−3.76\ngreater\nmissing\n\n\n1\n50\n0.25\n−3.76\nless\n8.64 × 10−5\n\n\n1\n50\n0.25\n−3.76\ntwo.sided\n1.73 × 10−4\n\n\n\n\n\n\n\nTo assess the level of equivalence, each was tested at 3 null values (0.01, 0.25, 0.5) and three alternatives, which gives 11,466 tests per language. SAS has no value for 3,822 one-sided tests. The comparison drops those, leaving 7,644 tests: 3,822 two-sided, 2,897 greater and 925 lesser. R has 0 missing p-values.\nThe two methods showed good concordance, with absolute differences ranging from −1.22 × 10−15 to 8.33 × 10−16.\n\n\n\n\n\nAbsolute differences in score test p-values."
-  },
-  {
-    "objectID": "comparisons/numeric-rank-test.html",
-    "href": "comparisons/numeric-rank-test.html",
-    "title": "Testing Numeric Data Using Rank-Based Statistics",
-    "section": "",
-    "text": "numeric_rank_test() is an interface to a set of statistical methods to test whether the distribution of a numeric outcome differs between groups.\nThe function takes inputs:\nOne method estimates a stratified statistic, so a thrid qualitative variable is required for method = \"wilcoxon_stratified\".\nThese comparisons are specific to asymptotic test statistics since that is the method common to segue and SAS."
-  },
-  {
-    "objectID": "comparisons/numeric-rank-test.html#experimental-setup",
-    "href": "comparisons/numeric-rank-test.html#experimental-setup",
-    "title": "Testing Numeric Data Using Rank-Based Statistics",
-    "section": "Experimental Setup",
-    "text": "Experimental Setup\nThese methods are often used in clinical analyses as fallbacks for situations where parametric distributional assumptions of the data are not met for the intended hypothesis test (e.g., non-normal residuals for an ANOVA).\nTo evaluate equivalence between segue and R, we generated simulated data sets with an exponentially distributed outcome whose parameter differs across groups (but not strata). The data sets consisted of 200 data points. One grouping variable (x) contained two balanced groups, and another (z) had three roughly balanced groups, each with their own exponential parameter value.\nFor 100 simulated data sets, the comparison conditions were:\n\nAlternative hypotheses (when possible).\nFrequency of ties. Outcome data were rounded to either 10 or 1 decimal place. For the former, each outcome value has an overwhelming probability of being unique. For a single decimal place, the two-group data contained about 13.7 unique values (on average, out of 200) and the three-group case produced about 18 unique outcome values.\n\nThe simulation and rounding were computed in R.\nTo measure the difference, we consider the absolute difference in the resulting p-values.\nResources:\n\nHelp Page Details Section\nlink to file code coverage"
-  },
-  {
-    "objectID": "comparisons/numeric-rank-test.html#wilcoxon-rank-sum-test",
-    "href": "comparisons/numeric-rank-test.html#wilcoxon-rank-sum-test",
-    "title": "Testing Numeric Data Using Rank-Based Statistics",
-    "section": "Wilcoxon Rank Sum Test",
-    "text": "Wilcoxon Rank Sum Test\nmethod = \"wilcoxon\"\nOf the total of 800 p-values computed for this comparison, 0 were missing. The two methods showed excellent concordance, with absolute differences ranging from −5.90 × 10−17 to 4.34 × 10−19.\n\n\n\n\n\nAbsolute differences in Wilcoxon test p-values."
-  },
-  {
-    "objectID": "comparisons/numeric-rank-test.html#stratified-wilcoxon-rank-sum-test",
-    "href": "comparisons/numeric-rank-test.html#stratified-wilcoxon-rank-sum-test",
-    "title": "Testing Numeric Data Using Rank-Based Statistics",
-    "section": "Stratified Wilcoxon Rank Sum Test",
-    "text": "Stratified Wilcoxon Rank Sum Test\nmethod = \"wilcoxon_stratified\"\nFor this test, only two-sided alternatives are available. Of the total of 400 p-values computed for this comparison, 0 were missing. The two methods also showed excellent concordance, with absolute differences ranging from −5.83 × 10−16 to 3.89 × 10−16.\n\n\n\n\n\nAbsolute differences in stratified Wilcoxon test p-values."
-  },
-  {
-    "objectID": "comparisons/numeric-rank-test.html#kruskal-wallis-test",
-    "href": "comparisons/numeric-rank-test.html#kruskal-wallis-test",
-    "title": "Testing Numeric Data Using Rank-Based Statistics",
-    "section": "Kruskal Wallis Test",
-    "text": "Kruskal Wallis Test\nmethod = \"kruskal_wallis\"\nFor this test, only two-sided alternatives are available. Of the total of 400 p-values computed for this comparison, 0 were missing. The two methods also showed excellent concordance, with absolute differences ranging from −2.14 × 10−14 to 4.52 × 10−15.\n\n\n\n\n\nAbsolute differences in Kruskal Wallis test p-values."
   },
   {
     "objectID": "index.html",

@@ -102,7 +102,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     const options = {
       valueNames: ['listing-title','listing-description','listing-sas','listing-r','listing-agreement','listing-agreement-label',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
       
-      searchColumns: ["listing-project","listing-pkgsite","listing-execute","listing-website","listing-format","listing-engines","listing-language","listing-title","listing-path","listing-outputHref","listing-author","listing-description","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-subtitle","listing-categories","listing-sas","listing-r","listing-agreement","listing-agreement-label","listing-order"],
+      searchColumns: ["listing-project","listing-pkgsite","listing-execute","listing-website","listing-format","listing-bibliography","listing-csl","listing-engines","listing-language","listing-title","listing-path","listing-outputHref","listing-author","listing-description","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-subtitle","listing-categories","listing-sas","listing-r","listing-agreement","listing-agreement-label","listing-order"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
@@ -168,6 +168,10 @@ window.Quarto = {
   <li class="nav-item">
     <a class="nav-link" href="./methodology.html"> 
 <span class="menu-text">Methodology</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./design.html"> 
+<span class="menu-text">Design</span></a>
   </li>  
 </ul>
 <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -258,7 +262,7 @@ window.Quarto = {
 <p><a href="./comparisons/index.html">See all</a></p>
 </section><div id="listing-home-comparisons" class="quarto-listing quarto-listing-container-custom">
 <ul class="comparison-list">
-<li class="comparison-row" data-index="0" data-categories="TnVtYmVycyUyQ0RBVEElMjBzdGVw" data-listing-file-modified-sort="1796327188444" data-listing-reading-time-sort="7" data-listing-word-count-sort="1229">
+<li class="comparison-row" data-index="0" data-categories="TnVtYmVycyUyQ0RBVEElMjBzdGVw" data-listing-file-modified-sort="1796334084258" data-listing-reading-time-sort="7" data-listing-word-count-sort="1229">
 <div>
 <a class="title" href="./comparisons/rounding.html">Rounding numbers</a>
 <p class="desc">
@@ -272,7 +276,7 @@ Why <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> in R gi
 <p><span class="n">99.95%</span> <span class="l">of 57,944 ROUND() results identical</span></p>
 </div>
 </li>
-<li class="comparison-row" data-index="1" data-listing-file-modified-sort="1796327188444" data-listing-reading-time-sort="8" data-listing-word-count-sort="1457">
+<li class="comparison-row" data-index="1" data-listing-file-modified-sort="1796334084258" data-listing-reading-time-sort="8" data-listing-word-count-sort="1457">
 <div>
 <a class="title" href="./comparisons/bin-prop-test.html">Testing Single Binomial Proportions</a>
 <p class="desc">
@@ -286,7 +290,7 @@ Why <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> in R gi
 <p><span class="n"></span> <span class="l"></span></p>
 </div>
 </li>
-<li class="comparison-row" data-index="2" data-listing-file-modified-sort="1796327188444" data-listing-reading-time-sort="4" data-listing-word-count-sort="709">
+<li class="comparison-row" data-index="2" data-listing-file-modified-sort="1796334084258" data-listing-reading-time-sort="4" data-listing-word-count-sort="709">
 <div>
 <a class="title" href="./comparisons/numeric-rank-test.html">Testing Numeric Data Using Rank-Based Statistics</a>
 <p class="desc">
@@ -391,7 +395,7 @@ Why <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> in R gi
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/segue-web");
+        var filterRegex = new RegExp("https:\/\/segue\.posit\.co");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
