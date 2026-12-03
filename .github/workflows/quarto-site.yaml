@@ -1,0 +1,71 @@
+name: Render and Publish
+
+on:
+  push:
+    branches: main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # The reference pages and the installed package come from the same
+      # checkout, so the docs always match the code that runs the examples.
+      - name: Check out segue
+        uses: actions/checkout@v4
+        with:
+          repository: posit-dev/segue
+          path: _packages/segue
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      # Packages the pages run, plus packages that downlit links to. downlit
+      # links `pkg::fun()` to the function's page only when pkg is installed.
+      # dplyr, tidyr, ggplot2, broom, rlang, tibble and vctrs come in as
+      # dependencies of tidyverse or segue.
+      - name: Install R packages
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: >
+            local::./_packages/segue
+            any::cli
+            any::downlit
+            any::gt
+            any::haven
+            any::knitr
+            any::modeldata
+            any::pak
+            any::pkgsite
+            any::rmarkdown
+            any::scales
+            any::tidyverse
+            any::xml2
+
+      - name: Build reference pages
+        run: Rscript _pkgsite/build.R _packages/segue
+
+      - name: Render and publish to GitHub Pages
+        uses: quarto-dev/quarto-actions/publish@v2
+        with:
+          target: gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
