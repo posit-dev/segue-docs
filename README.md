@@ -75,7 +75,7 @@ When segue gains a new exported function, add its `.qmd` file to a section under
 
 ## Test coverage
 
-`coverage.qmd` shows segue's test coverage, overall and per file, with a [covr](https://covr.r-lib.org/) report for each line. The numbers are computed here, not read from Codecov. You need covr 4.0.0 or later.
+`testing.qmd` shows segue's test coverage, overall and per file, with a [covr](https://covr.r-lib.org/) report for each line. The numbers are computed here, not read from Codecov. You need covr 4.0.0 or later.
 
 Then, from this folder, pass a branch, tag, or commit SHA of `posit-dev/segue` (the default is `main`):
 
@@ -94,7 +94,7 @@ The script exports that commit from `_packages/segue` into a temporary folder (s
 | `assets/coverage-badge.svg` | Badge for the whole package |
 | `assets/coverage/<file>.svg` | One badge per file in segue's `R/` folder, e.g. `assets/coverage/sas_round.svg` |
 
-Then render `coverage.qmd` again. A badge can be used on any page, e.g. `![](../assets/coverage/sas_round.svg)` on a comparison page.
+Then render `testing.qmd` again. A badge can be used on any page, e.g. `![](../assets/coverage/sas_round.svg)` on a comparison page.
 
 ## Links to function documentation
 

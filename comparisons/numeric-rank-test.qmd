@@ -14,6 +14,13 @@ One method estimates a stratified statistic, so a thrid qualitative variable is 
 
 These comparisons are specific to asymptotic test statistics since that is the method common to segue and SAS. 
 
+
+## Resources: 
+
+- [Help Page Details Section](../reference/numeric_rank_test.qmd#details)
+- Code coverage:
+  - <img src="../assets/coverage/numeric_rank_test.svg" alt="100%">
+
 ## Experimental Setup
 
 ```{r}
@@ -53,11 +60,6 @@ For `r vctrs::vec_unique_count(nrt_wilcoxon_compare$seed)` simulated data sets, 
 The simulation and rounding were computed in R. 
 
 To measure the difference, we consider the absolute difference in the resulting p-values. 
-
-Resources: 
-
-- [Help Page Details Section](../reference/numeric_rank_test.qmd#details)
-- link to file code coverage
 
 ## Wilcoxon Rank Sum Test
 

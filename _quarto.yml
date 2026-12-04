@@ -57,12 +57,10 @@ website:
         href: reference/index.qmd
       - text: "Comparisons"
         href: comparisons/index.qmd
-      - text: "Methodology"
-        href: methodology.qmd
       - text: "Design"
-        href: design.qmd   
-      - text: "Test Coverage"
-        href: coverage.qmd        
+        href: design.qmd
+      - text: "Software Validity Testing"
+        href: testing.qmd
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue
