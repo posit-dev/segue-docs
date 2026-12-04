@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="quarto-1.11.9">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-<title>segue: SAS analyses, written in R – segue</title>
+<title>segue</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -23,45 +23,10 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 <script src="site_libs/quarto-nav/quarto-nav.js"></script><script src="site_libs/quarto-nav/headroom.min.js"></script><script src="site_libs/clipboard/clipboard.min.js"></script><script src="site_libs/quarto-search/autocomplete.umd.js"></script><script src="site_libs/quarto-search/fuse.min.js"></script><script src="site_libs/quarto-search/quarto-search.js"></script><meta name="quarto:offset" content="./">
 <link href="./assets/mark.svg" rel="icon" type="image/svg+xml">
-<script src="site_libs/quarto-listing/list.min.js"></script><script src="site_libs/quarto-listing/quarto-listing.js"></script><script src="site_libs/quarto-html/quarto.js" type="module"></script><script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script><script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script><script src="site_libs/quarto-html/popper.min.js"></script><script src="site_libs/quarto-html/tippy.umd.min.js"></script><script src="site_libs/quarto-html/anchor.min.js"></script><link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script><script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script><script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script><script src="site_libs/quarto-html/popper.min.js"></script><script src="site_libs/quarto-html/tippy.umd.min.js"></script><script src="site_libs/quarto-html/anchor.min.js"></script><link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-a63cdbb8fb84d4938b1d8da80f93caa9.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script><link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-af17aed35f7bb088cc7fa72ed58cdc94.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -90,57 +55,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-submit-button-title": "Submit",
     "search-label": "Search"
   }
-}</script><script>
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-home-comparisons .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-title','listing-description','listing-sas','listing-r','listing-agreement','listing-agreement-label',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
-      
-      searchColumns: ["listing-project","listing-pkgsite","listing-execute","listing-website","listing-format","listing-bibliography","listing-csl","listing-engines","listing-language","listing-title","listing-path","listing-outputHref","listing-author","listing-description","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-subtitle","listing-categories","listing-sas","listing-r","listing-agreement","listing-agreement-label","listing-order"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-home-comparisons'] = new List('listing-home-comparisons', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  </script><style>html{ scroll-behavior: smooth; }</style>
-<script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
+}</script><style>html{ scroll-behavior: smooth; }</style>
 </head>
-<body class="nav-fixed home quarto-light">
+<body class="nav-fixed quarto-light">
 <a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
@@ -166,16 +83,12 @@ window.Quarto = {
 <span class="menu-text">Comparisons</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./methodology.html"> 
-<span class="menu-text">Methodology</span></a>
-  </li>  
-  <li class="nav-item">
     <a class="nav-link" href="./design.html"> 
 <span class="menu-text">Design</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./coverage.html"> 
-<span class="menu-text">Test Coverage</span></a>
+    <a class="nav-link" href="./testing.html"> 
+<span class="menu-text">Software Validity Testing</span></a>
   </li>  
 </ul>
 <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -194,18 +107,20 @@ window.Quarto = {
 </div>
             <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
-    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+        
+    </div>
 <!-- main -->
-<main class="content column-page" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
 <h1 class="title">segue</h1>
 </div>
 
 
 
-<div class="quarto-title-meta column-page">
+<div class="quarto-title-meta">
 
     
   
@@ -214,115 +129,12 @@ window.Quarto = {
   
 
 
-</header><section id="your-sas-analyses-written-in-r." class="level1 hero"><h1>Your SAS analyses, written in R.</h1>
-<p><span class="lede">Each page here takes a SAS step you already know, shows the R code that does the same job with the segue package, and reports how closely the results agree. Every comparison is checked by running both programs on thousands of inputs.</span></p>
-<div class="actions">
-<p><a href="./comparisons/index.html" class="btn-go">Browse the comparisons</a> <a href="./methodology.html" class="btn-quiet">Methodology</a></p>
-</div>
-<div class="hero-translation">
-<div class="translation">
-<div class="pane sas">
-<div class="pane-head">
-<span class="lang">SAS</span><span class="what">PROC FREQ</span>
-</div>
-<div class="code-copy-outer-scaffold">
-<div class="sourceCode" id="cb1"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sas"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">proc freq</span> <span class="bu">data</span><span class="op">=</span>trial;</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="bu">tables</span> response</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">/</span> binomial(p<span class="op">=</span><span class="fl">0.25</span> level<span class="op">=</span><span class="st">"yes"</span>);</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="bu">exact</span> binomial;</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="bu">weight</span> count;</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span></code></pre></div>
-<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
-</div>
-<div class="pane-foot">
-<span class="label">XP2_BIN</span><span class="result">0.56971121420377</span>
-</div>
-</div>
-<div class="arc" aria-hidden="true">
-<svg viewbox="0 0 44 44"><defs><lineargradient id="arc-grad-1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F3E9E"></stop><stop offset="1" stop-color="#127A68"></stop></lineargradient></defs><path class="draw" d="M5 30 C 13 8, 31 8, 39 30" fill="none" stroke="url(#arc-grad-1)" stroke-width="3.5" stroke-linecap="round"></path><circle cx="5" cy="32" r="3.5" fill="#2F3E9E"></circle><circle cx="39" cy="32" r="3.5" fill="#127A68"></circle></svg>
-</div>
-<div class="pane r">
-<div class="pane-head">
-<span class="lang">R</span><span class="what">segue</span>
-</div>
-<div class="code-copy-outer-scaffold">
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/posit-dev/segue">segue</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="./reference/bin_prop_test.html">bin_prop_test</a></span><span class="op">(</span></span>
-<span>  <span class="va">response</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"exact_sas"</span>,</span>
-<span>  null_value <span class="op">=</span> <span class="fl">0.25</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
-</div>
-<div class="pane-foot">
-<span class="label">p.value</span><span class="result">0.56971121420377</span>
-</div>
-</div>
-</div>
-</div>
-</section><section id="comparisons" class="level2 section-head"><h2 class="anchored" data-anchor-id="comparisons">Comparisons</h2>
-<p><a href="./comparisons/index.html">See all</a></p>
-</section><div id="listing-home-comparisons" class="quarto-listing quarto-listing-container-custom">
-<ul class="comparison-list">
-<li class="comparison-row" data-index="0" data-categories="TnVtYmVycyUyQ0RBVEElMjBzdGVw" data-listing-file-modified-sort="1796391962574" data-listing-reading-time-sort="7" data-listing-word-count-sort="1229">
-<div>
-<a class="title" href="./comparisons/rounding.html">Rounding numbers</a>
-<p class="desc">
-Why <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> in R gives different answers than <code>ROUND()</code> in SAS, and how to get the SAS results in R.
-</p>
-</div>
-<div class="pair">
-<p><span class="s">ROUND(x, 0.01) put x 8.2;</span> <span class="r">sas_round(x, 2) sas_format(x, 2)</span></p>
-</div>
-<div class="agree">
-<p><span class="n">99.95%</span> <span class="l">of 57,944 ROUND() results identical</span></p>
-</div>
-</li>
-<li class="comparison-row" data-index="1" data-listing-file-modified-sort="1796391962574" data-listing-reading-time-sort="8" data-listing-word-count-sort="1457">
-<div>
-<a class="title" href="./comparisons/bin-prop-test.html">Testing Single Binomial Proportions</a>
-<p class="desc">
-<code><a href="./reference/bin_prop_test.html">bin_prop_test()</a></code> is an interface to a set of statistial methods to test that <span class="math inline">\(H_0: \pi = \pi_0\)</span> where <span class="math inline">\(\pi_0\)</span> is the null value. There is a section below that descibes…<code></code>
-</p>
-</div>
-<div class="pair">
-<p><span class="s"></span> <span class="r"></span></p>
-</div>
-<div class="agree">
-<p><span class="n"></span> <span class="l"></span></p>
-</div>
-</li>
-<li class="comparison-row" data-index="2" data-listing-file-modified-sort="1796391962574" data-listing-reading-time-sort="4" data-listing-word-count-sort="709">
-<div>
-<a class="title" href="./comparisons/numeric-rank-test.html">Testing Numeric Data Using Rank-Based Statistics</a>
-<p class="desc">
-<code>numeric_rank_test()</code> is an interface to a set of statistical methods to test whether the distribution of a numeric outcome differs between groups.
-</p>
-</div>
-<div class="pair">
-<p><span class="s"></span> <span class="r"></span></p>
-</div>
-<div class="agree">
-<p><span class="n"></span> <span class="l"></span></p>
-</div>
-</li>
-</ul>
-<div class="listing-no-matching d-none">No matching items</div>
-</div>
-<section id="comparison-methodology" class="level2 section-head"><h2 class="anchored" data-anchor-id="comparison-methodology">Comparison methodology</h2>
-<p><a href="./methodology.html">Read the details</a></p>
-</section><div class="steps">
-<section id="run-sas-on-many-inputs" class="level3 step"><h3 class="anchored" data-anchor-id="run-sas-on-many-inputs">Run SAS on many inputs</h3>
-<p>A SAS program runs the analysis on a grid of inputs and edge cases, and saves the results as <code>.sas7bdat</code> files.</p>
-</section><section id="run-r-on-the-same-values" class="level3 step"><h3 class="anchored" data-anchor-id="run-r-on-the-same-values">Run R on the same values</h3>
-<p>R reads those files bit for bit with haven, so both programs start from identical numbers.</p>
-</section><section id="compare-every-result" class="level3 step"><h3 class="anchored" data-anchor-id="compare-every-result">Compare every result</h3>
-<p>Each page reports how many results are identical, the largest difference, and the reason for any gap.</p>
-</section>
-</div>
-
+</header><p>segue is an R package that is intended to help new R users coming to SAS, especially those in clinical statistics groups within the pharmaceutical industry.</p>
+<p>The idea is to give users a set of well-named, extensively documented functions that serve as SAS analogs. They are neither SAS-like nor base R-like; they generally follow conventions developed by the <a href="https://tidyverse.org/">tidyverse</a> and <a href="https://www.tmwr.org/">tidymodels</a> groups that focus on how humans interact with software. See the <a href="./design.html"><strong>Design</strong></a> page for more information on our philosophy.</p>
+<p>These functions can help SAS users become acclimated to R in the short term, but they can be used as longer-term tools for a validated clinical pipeline.</p>
+<p>The <a href="./reference/index.html"><strong>Reference</strong></a> section echoes each function’s help file in HTML format. The function documentation there describes any <em>methodological</em> differences between segue/R and SAS.</p>
+<p>If you are interested in how the <em>results</em> of segue’s function compare to those of SAS, the <a href="./comparisons/index.html"><strong>Comparisons</strong></a> page shows fairly extensive numerical analysis and comparisons between the software platforms. In many cases, repeated simulations of clinical data are used to characterize how your results (e.g., p-values) might differ.</p>
+<p>Finally, the <a href="./testing.html"><strong>Software Validity Testing</strong></a> page gives an overview of how this package is tested and specific details for each line of code in the package sources.</p>
 
 
 

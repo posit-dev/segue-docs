@@ -83,16 +83,12 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Comparisons</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../methodology.html"> 
-<span class="menu-text">Methodology</span></a>
-  </li>  
-  <li class="nav-item">
     <a class="nav-link" href="../design.html"> 
 <span class="menu-text">Design</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../coverage.html"> 
-<span class="menu-text">Test Coverage</span></a>
+    <a class="nav-link" href="../testing.html"> 
+<span class="menu-text">Software Validity Testing</span></a>
   </li>  
 </ul>
 <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -118,7 +114,8 @@ ul.task-list li input[type="checkbox"] {
         <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
-<li><a href="#experimental-setup" id="toc-experimental-setup" class="nav-link active" data-scroll-target="#experimental-setup">Experimental Setup</a></li>
+<li><a href="#resources" id="toc-resources" class="nav-link active" data-scroll-target="#resources">Resources:</a></li>
+  <li><a href="#experimental-setup" id="toc-experimental-setup" class="nav-link" data-scroll-target="#experimental-setup">Experimental Setup</a></li>
   <li><a href="#wilcoxon-rank-sum-test" id="toc-wilcoxon-rank-sum-test" class="nav-link" data-scroll-target="#wilcoxon-rank-sum-test">Wilcoxon Rank Sum Test</a></li>
   <li><a href="#stratified-wilcoxon-rank-sum-test" id="toc-stratified-wilcoxon-rank-sum-test" class="nav-link" data-scroll-target="#stratified-wilcoxon-rank-sum-test">Stratified Wilcoxon Rank Sum Test</a></li>
   <li><a href="#kruskal-wallis-test" id="toc-kruskal-wallis-test" class="nav-link" data-scroll-target="#kruskal-wallis-test">Kruskal Wallis Test</a></li>
@@ -148,7 +145,15 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 <p>One method estimates a stratified statistic, so a thrid qualitative variable is required for <code>method = "wilcoxon_stratified"</code>.</p>
 <p>These comparisons are specific to asymptotic test statistics since that is the method common to segue and SAS.</p>
-<section id="experimental-setup" class="level2"><h2 class="anchored" data-anchor-id="experimental-setup">Experimental Setup</h2>
+<section id="resources" class="level2"><h2 class="anchored" data-anchor-id="resources">Resources:</h2>
+<ul>
+<li>Help Page Details Section</li>
+<li>Code coverage:
+<ul>
+<li><img src="../assets/coverage/numeric_rank_test.svg" alt="100%"></li>
+</ul>
+</li>
+</ul></section><section id="experimental-setup" class="level2"><h2 class="anchored" data-anchor-id="experimental-setup">Experimental Setup</h2>
 <p>These methods are often used in clinical analyses as <em>fallbacks</em> for situations where parametric distributional assumptions of the data are not met for the intended hypothesis test (e.g., non-normal residuals for an ANOVA).</p>
 <p>To evaluate equivalence between segue and R, we generated simulated data sets with an exponentially distributed outcome whose parameter differs across groups (but not strata). The data sets consisted of 200 data points. One grouping variable (<code>x</code>) contained two balanced groups, and another (<code>z</code>) had three roughly balanced groups, each with their own exponential parameter value.</p>
 <p>For 100 simulated data sets, the comparison conditions were:</p>
@@ -158,11 +163,7 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 <p>The simulation and rounding were computed in R.</p>
 <p>To measure the difference, we consider the absolute difference in the resulting p-values.</p>
-<p>Resources:</p>
-<ul>
-<li>Help Page Details Section</li>
-<li>link to file code coverage</li>
-</ul></section><section id="wilcoxon-rank-sum-test" class="level2"><h2 class="anchored" data-anchor-id="wilcoxon-rank-sum-test">Wilcoxon Rank Sum Test</h2>
+</section><section id="wilcoxon-rank-sum-test" class="level2"><h2 class="anchored" data-anchor-id="wilcoxon-rank-sum-test">Wilcoxon Rank Sum Test</h2>
 <p><code>method = "wilcoxon"</code></p>
 <p>Of the total of 800 p-values computed for this comparison, 0 were missing. The two methods showed excellent concordance, with absolute differences ranging from −5.90 × 10<sup style="font-size: 65%;">−17</sup> to 4.34 × 10<sup style="font-size: 65%;">−19</sup>.</p>
 <div class="cell">

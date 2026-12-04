@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="quarto-1.11.9">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-<title>Test coverage – segue</title>
+<title>How segue is tested – segue</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -120,16 +120,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span class="menu-text">Comparisons</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./methodology.html"> 
-<span class="menu-text">Methodology</span></a>
-  </li>  
-  <li class="nav-item">
     <a class="nav-link" href="./design.html"> 
 <span class="menu-text">Design</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link active" href="./coverage.html" aria-current="page"> 
-<span class="menu-text">Test Coverage</span></a>
+    <a class="nav-link active" href="./testing.html" aria-current="page"> 
+<span class="menu-text">Software Validity Testing</span></a>
   </li>  
 </ul>
 <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -155,15 +151,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">On this page</h2>
    
   <ul class="collapse">
-<li><a href="#by-file" id="toc-by-file" class="nav-link active" data-scroll-target="#by-file">By file</a></li>
-  <li><a href="#line-by-line" id="toc-line-by-line" class="nav-link" data-scroll-target="#line-by-line">Line by line</a></li>
-  <li><a href="#update-these-numbers" id="toc-update-these-numbers" class="nav-link" data-scroll-target="#update-these-numbers">Update these numbers</a></li>
+<li><a href="#unit-tests-and-code-coverage" id="toc-unit-tests-and-code-coverage" class="nav-link active" data-scroll-target="#unit-tests-and-code-coverage">Unit tests and code coverage</a></li>
+  <li><a href="#reverse-dependency-checks" id="toc-reverse-dependency-checks" class="nav-link" data-scroll-target="#reverse-dependency-checks">Reverse dependency checks</a></li>
+  <li><a href="#coverage-results" id="toc-coverage-results" class="nav-link" data-scroll-target="#coverage-results">Coverage results</a></li>
   </ul></nav>
 </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
-<h1 class="title">Test coverage</h1>
-<p class="subtitle lead">How much of segue’s code its unit tests run.</p>
+<h1 class="title">How segue is tested</h1>
 </div>
 
 
@@ -177,10 +172,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   
 
 
-</header><p><img src="assets/coverage-badge.svg" class="img-fluid" alt="Coverage badge"></p>
+</header><p>When validating the correctness of software computations and interfaces, test cases are used to evaluate the software and determine if the outcomes are correct. For example, <a href="https://en.wikipedia.org/wiki/Unit_testing">unit tests</a> are a common method to ensure that things work as intended.</p>
+<p>segue, like many R packages, uses a conventional approach:</p>
+<ul>
+<li>The <a href="https://testthat.r-lib.org/">testthat</a> package executes and evaluates the tests.</li>
+<li>Tests are run whenever a change is proposed and/or accepted to the package.</li>
+<li>The test suite is run under many different versions of R and all major operating systems (i.e., Windows, macOS, and Linux).</li>
+<li>Reverse dependency checks are used to manage interdependent packages.</li>
+</ul>
+<p>For more information, see the <a href="https://r-pkgs.org/testing-basics.html">“Testing basics”</a> chapter in <em>R Packages</em>.</p>
+<section id="unit-tests-and-code-coverage" class="level2"><h2 class="anchored" data-anchor-id="unit-tests-and-code-coverage">Unit tests and code coverage</h2>
+<p>One overall method for determining how extensive the package’s tests are is code coverage. This is the proportion of lines of code that are covered by at least one unit test. It is not a perfect metric, but it can give an overall sense of how thoroughly developers have tested their work (at least formally).</p>
+<p>The actual coverage for segue is shown in a section below.</p>
+</section><section id="reverse-dependency-checks" class="level2"><h2 class="anchored" data-anchor-id="reverse-dependency-checks">Reverse dependency checks</h2>
+<p>segue, once on <a href="https://en.wikipedia.org/wiki/R_package#Comprehensive_R_Archive_Network_(CRAN)">CRAN</a>, also benefits from <em>reverse dependency checks</em>. CRAN enforces these checks to ensure that a change in one package does not harm other packages that depend on it. For example, suppose segue uses a function from the <a href="https://CRAN.R-project.org/package=coin">coin</a> package for permutation tests. segue would have unit tests to ensure its computations produce the same values as coin. If the coin maintainers make a change that affects segue’s tests, the CRAN maintainers usually insist that everyone be aware of the changes and that segue be updated appropriately (or that the coin maintainers fix things on their end, depending on the case).</p>
+<p>Often, the convention in the R community is for package maintainers to pre-check their reverse dependencies and work something out with the downstream packages. In many cases, one maintainer will inform another about a breakage by submitting the necessary updates to the downstream package(s) it affects.</p>
+<p>For example, a change to the caret package where one package that caret depended on was switched for another that was more actively maintained. One package that depends on caret, called mikropml, had one of its unit tests fail because the new code was <em>more accurate</em>. Before sending the new caret version to CRAN, the maintainer described the change in a <a href="https://github.com/SchlossLab/mikropml/issues/373">GitHub issue</a> and then submitted a change to the mikropml maintainers (as a pull request). That discussion can be found <a href="https://github.com/SchlossLab/mikropml/pull/374">here</a> and allowed enough time for all parties to avoid any issues.</p>
+</section><section id="coverage-results" class="level2"><h2 class="anchored" data-anchor-id="coverage-results">Coverage results</h2>
+<p><img src="assets/coverage-badge.svg" class="img-fluid" alt="Coverage badge"></p>
 <p>These numbers come from running segue’s tests with <a href="https://covr.r-lib.org/">covr</a> 4.0.0 on segue 0.0.1, branch main (commit <a href="https://github.com/posit-dev/segue/tree/d91fb14a8e4226970dcacc44e8b316376f5e3921"><code>d91fb14</code></a>, 2026-11-12), using R 4.5.2.</p>
 <p>Overall, the tests run <strong>100.0%</strong> of segue’s lines of R code.</p>
-<section id="by-file" class="level2"><h2 class="anchored" data-anchor-id="by-file">By file</h2>
+<section id="by-file" class="level3"><h3 class="anchored" data-anchor-id="by-file">By file</h3>
 <div class="cell">
 <div class="cell-output-display">
 <table class="table caption-top table-sm table-striped small">
@@ -249,7 +261,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-</section><section id="line-by-line" class="level2"><h2 class="anchored" data-anchor-id="line-by-line">Line by line</h2>
+</section><section id="line-by-line" class="level3"><h3 class="anchored">Line by line</h3>
 <p>Click a file to see which lines the tests run.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -288,7 +300,7 @@ html.covr-dark .covr-report.covr-colors-51bd73cd{
 }
 </style>
 <div class="covr-header">
-<h2 class="anchored">segue coverage - 100.00%</h2>
+<h2 class="anchored" data-anchor-id="line-by-line">segue coverage - 100.00%</h2>
 <button type="button" class="covr-theme-toggle" aria-pressed="false" aria-label="Dark mode" title="Toggle dark mode"><svg class="covr-icon-moon" aria-hidden="true" width="16" height="16" viewbox="0 0 16 16"><path fill="currentColor" d="M8.14 1.5A6.5 6.5 0 1 0 14.5 7.86A4.5 4.5 0 0 1 8.14 1.5Z"></path></svg><svg class="covr-icon-sun" aria-hidden="true" width="16" height="16" viewbox="0 0 16 16"><circle cx="8" cy="8" r="3.2" fill="currentColor"></circle><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"></path></svg></button>
 </div>
 <div class="covr-tabset">
@@ -7974,7 +7986,7 @@ Coverage
 </div>
 </div>
 </div>
-</section><section id="update-these-numbers" class="level2"><h2 class="anchored" data-anchor-id="update-these-numbers">Update these numbers</h2>
+</section><section id="update-these-numbers" class="level3"><h3 class="anchored" data-anchor-id="update-these-numbers">Update these numbers</h3>
 <p>The coverage is computed when this site is built, not read from a coverage service. To compute it for a branch, tag, or commit of segue, run this from the root of the site:</p>
 <div class="code-copy-outer-scaffold">
 <div class="sourceCode" id="cb1392"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1392-1"><a href="#cb1392-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> _coverage/build.R           <span class="co"># main</span></span>
@@ -7984,7 +7996,7 @@ Coverage
 <p>Then render this page again.</p>
 
 
-</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+</section></section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";
     const anchorJS = new window.AnchorJS();
