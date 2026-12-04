@@ -1,0 +1,91 @@
+---
+title: "Test coverage"
+subtitle: "How much of segue's code its unit tests run."
+resources:
+  - assets/coverage/*.svg
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/setup.R")
+
+cov <- readRDS("data/coverage.rds")
+repo <- "https://github.com/posit-dev/segue"
+
+if (is.na(cov$sha)) {
+  commit <- "a local working tree"
+  file_url <- function(f) {
+    rep(NA_character_, length(f))
+  }
+} else {
+  short <- substr(cov$sha, 1, 7)
+  commit <- sprintf("[`%s`](%s/tree/%s)", short, repo, cov$sha)
+  file_url <- function(f) {
+    sprintf("%s/blob/%s/%s", repo, cov$sha, f)
+  }
+}
+
+if (is.na(cov$date)) {
+  commit_date <- format(cov$computed, "%Y-%m-%d")
+} else {
+  commit_date <- substr(cov$date, 1, 10)
+}
+```
+
+![](assets/coverage-badge.svg){fig-alt="Coverage badge"}
+
+These numbers come from running segue's tests with [covr](https://covr.r-lib.org/) `r cov$versions[["covr"]]` on segue `r cov$versions[["segue"]]`, `r cov$ref_type` `r cov$ref` (commit `r commit`, `r commit_date`), using R `r cov$versions[["R"]]`.
+
+Overall, the tests run **`r pct(cov$percent, 1)`** of segue's lines of R code.
+
+## By file
+
+```{r}
+#| label: by-file
+#| echo: false
+by_file <- cov$summary[order(cov$summary$percent, cov$summary$file), ]
+
+badges <- sprintf(
+  '<img src="assets/coverage/%s.svg" alt="%s">',
+  tools::file_path_sans_ext(basename(by_file$file)),
+  pct(by_file$percent, 0)
+)
+urls <- file_url(by_file$file)
+files <- ifelse(
+  is.na(urls),
+  sprintf("<code>%s</code>", by_file$file),
+  sprintf('<a href="%s"><code>%s</code></a>', urls, by_file$file)
+)
+
+show_table(
+  data.frame(
+    File = files,
+    Lines = comma(by_file$lines),
+    Covered = comma(by_file$covered),
+    Coverage = badges
+  ),
+  align = c("l", "r", "r", "l")
+)
+```
+
+## Line by line
+
+Click a file to see which lines the tests run.
+
+```{r}
+#| label: report
+#| echo: false
+covr::report_html(cov$coverage)
+```
+
+## Update these numbers
+
+The coverage is computed when this site is built, not read from a coverage service. To compute it for a branch, tag, or commit of segue, run this from the root of the site:
+
+```bash
+Rscript _coverage/build.R           # main
+Rscript _coverage/build.R v0.1.0    # a tag, a commit SHA, or a branch
+```
+
+Then render this page again.

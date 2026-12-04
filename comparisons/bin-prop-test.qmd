@@ -83,7 +83,7 @@ $$
 
 When $p_R$ is small, $\Pr(X \le x - 1)$ is close to 1 and the subtraction loses relative precision. For example, with $n = 6$, $x = 6$, and $p_0 = 0.01$, $p_R = 10^{-12}$, and SAS's value is correct to only about four significant digits instead of the usual 15 or 16. Right tails below about $10^{-16}$ come out as exactly 0.
 
-The results are not identical to `Proc Freq`'s to the last bit. R's
+segue's results are not identical to `Proc Freq`'s to the last bit. R's
 `stats::pbinom()` and `Proc Freq` use different algorithms for the binomial distribution function, and their results usually differ by a few dozen units in the last place (at most a few hundred). This is random rounding error in both, not a bias in either. Over `r exact_sas_n_tests` combinations of
 $`r exact_sas_x_min` \le x \le n$, $`r exact_sas_n_range[1]` \le n \le `r exact_sas_n_range[2]`$, $p_0 \in \{`r paste(exact_sas_nulls, collapse = ", ")`\}$, and the three alternatives, the p-values from `exact_binom_test_sas()` are within $`r fmt_sci_tex(exact_sas_max_diff)`$ (absolute) of `Proc Freq`'s. Because of the cancellation, the agreement for small right tails is only absolute: a right tail that is 0 in one can be about $10^{-16}$ in the other.
 

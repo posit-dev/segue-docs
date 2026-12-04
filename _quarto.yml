@@ -60,7 +60,9 @@ website:
       - text: "Methodology"
         href: methodology.qmd
       - text: "Design"
-        href: design.qmd        
+        href: design.qmd   
+      - text: "Test Coverage"
+        href: coverage.qmd        
     right:
       - text: "segue on GitHub"
         href: https://github.com/posit-dev/segue

@@ -50,6 +50,7 @@ jobs:
           packages: >
             local::./_packages/segue
             any::cli
+            any::covr
             any::downlit
             any::gt
             any::haven
