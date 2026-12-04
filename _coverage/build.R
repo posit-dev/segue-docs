@@ -1,4 +1,4 @@
-# Computes the test coverage of segue and saves it for coverage.qmd.
+# Computes the test coverage of segue and saves it for testing.qmd.
 #
 # Run from the root of this project:
 #

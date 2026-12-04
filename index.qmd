@@ -1,90 +1,15 @@
 ---
 title: "segue"
-pagetitle: "segue: SAS analyses, written in R"
-toc: false
-body-classes: home
-page-layout: full
-listing:
-  id: home-comparisons
-  contents:
-    - "comparisons/*.qmd"
-    - "!comparisons/index.qmd"
-  template: comparisons/_rows.ejs
-  sort: "order"
-  fields: [title, description, sas, r, agreement, agreement-label]
-  filter-ui: false
-  sort-ui: false
 ---
 
-::: {.hero}
-# Your SAS analyses, written in R.
+segue is an R package that is intended to help new R users coming to SAS, especially those in clinical statistics groups within the pharmaceutical industry. 
 
-[Each page here takes a SAS step you already know, shows the R code that does the same job with the segue package, and reports how closely the results agree. Every comparison is checked by running both programs on thousands of inputs.]{.lede}
+The idea is to give users a set of well-named, extensively documented functions that serve as SAS analogs. They are neither SAS-like nor base R-like; they generally follow conventions developed by the [tidyverse](https://tidyverse.org/) and [tidymodels](https://www.tmwr.org/) groups that focus on how humans interact with software. See the [**Design**](design.qmd)  page for more information on our philosophy. 
 
-::: {.actions}
-[Browse the comparisons](comparisons/index.qmd){.btn-go}
-[Methodology](methodology.qmd){.btn-quiet}
-:::
+These functions can help SAS users become acclimated to R in the short term, but they can be used as longer-term tools for a validated clinical pipeline. 
 
-::: {.hero-translation}
-::: {.translation}
-::: {.pane .sas what="PROC FREQ" result-label="XP2_BIN" result="0.56971121420377"}
-```sas
-proc freq data=trial;
-  tables response
-    / binomial(p=0.25 level="yes");
-  exact binomial;
-  weight count;
-run;
-```
-:::
+The [**Reference**](reference/index.qmd) section echoes each function's help file in HTML format. The function documentation there describes any _methodological_ differences between segue/R and SAS. 
 
-::: {.pane .r what="segue" result-label="p.value" result="0.56971121420377"}
-```r
-library(segue)
+If you are interested in how the _results_ of segue's function compare to those of SAS, the [**Comparisons**](comparisons/index.qmd) page shows fairly extensive numerical analysis and comparisons between the software platforms. In many cases, repeated simulations of clinical data are used to characterize how your results (e.g., p-values) might differ. 
 
-bin_prop_test(
-  response,
-  method = "exact_sas",
-  null_value = 0.25
-)
-```
-:::
-:::
-:::
-:::
-
-::: {.section-head}
-## Comparisons
-
-[See all](comparisons/index.qmd)
-:::
-
-::: {#home-comparisons}
-:::
-
-::: {.section-head}
-## Comparison methodology
-
-[Read the details](methodology.qmd)
-:::
-
-::: {.steps}
-::: {.step}
-### Run SAS on many inputs
-
-A SAS program runs the analysis on a grid of inputs and edge cases, and saves the results as `.sas7bdat` files.
-:::
-
-::: {.step}
-### Run R on the same values
-
-R reads those files bit for bit with haven, so both programs start from identical numbers.
-:::
-
-::: {.step}
-### Compare every result
-
-Each page reports how many results are identical, the largest difference, and the reason for any gap.
-:::
-:::
+Finally, the [**Software Validity Testing**](testing.qmd) page gives an overview of how this package is tested and specific details for each line of code in the package sources. 

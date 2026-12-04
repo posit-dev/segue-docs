@@ -1,0 +1,118 @@
+---
+title: "How segue is tested"
+resources:
+  - assets/coverage/*.svg
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/setup.R")
+
+cov <- readRDS("data/coverage.rds")
+repo <- "https://github.com/posit-dev/segue"
+
+if (is.na(cov$sha)) {
+  commit <- "a local working tree"
+  file_url <- function(f) {
+    rep(NA_character_, length(f))
+  }
+} else {
+  short <- substr(cov$sha, 1, 7)
+  commit <- sprintf("[`%s`](%s/tree/%s)", short, repo, cov$sha)
+  file_url <- function(f) {
+    sprintf("%s/blob/%s/%s", repo, cov$sha, f)
+  }
+}
+
+if (is.na(cov$date)) {
+  commit_date <- format(cov$computed, "%Y-%m-%d")
+} else {
+  commit_date <- substr(cov$date, 1, 10)
+}
+```
+
+When validating the correctness of software computations and interfaces, test cases are used to evaluate the software and determine if the outcomes are correct. For example, [unit tests](https://en.wikipedia.org/wiki/Unit_testing) are a common method to ensure that things work as intended. 
+
+segue, like many R packages, uses a conventional approach: 
+
+- The [testthat](https://testthat.r-lib.org/) package executes and evaluates the tests. 
+- Tests are run whenever a change is proposed and/or accepted to the package. 
+- The test suite is run under many different versions of R and all major operating systems (i.e., Windows, macOS, and Linux).
+- Reverse dependency checks are used to manage interdependent packages. 
+
+
+For more information, see the ["Testing basics"](https://r-pkgs.org/testing-basics.html) chapter in _R Packages_.  
+
+## Unit tests and code coverage
+
+One overall method for determining how extensive the package's tests are is code coverage. This is the proportion of lines of code that are covered by at least one unit test. It is not a perfect metric, but it can give an overall sense of how thoroughly developers have tested their work (at least formally).
+
+The actual coverage for segue is shown in a section below. 
+
+## Reverse dependency checks
+
+segue, once on [CRAN](https://en.wikipedia.org/wiki/R_package#Comprehensive_R_Archive_Network_(CRAN)), also benefits from *reverse dependency checks*. CRAN enforces these checks to ensure that a change in one package does not harm other packages that depend on it. For example, suppose segue uses a function from the [coin](https://CRAN.R-project.org/package=coin) package for permutation tests. segue would have unit tests to ensure its computations produce the same values as coin. If the coin maintainers make a change that affects segue's tests, the CRAN maintainers usually insist that everyone be aware of the changes and that segue be updated appropriately (or that the coin maintainers fix things on their end, depending on the case). 
+
+Often, the convention in the R community is for package maintainers to pre-check their reverse dependencies and work something out with the downstream packages. In many cases, one maintainer will inform another about a breakage by submitting the necessary updates to the downstream package(s) it affects.
+
+For example, a change to the caret package where one package that caret depended on was switched for another that was more actively maintained. One package that depends on caret, called mikropml, had one of its unit tests fail because the new code was _more accurate_. Before sending the new caret version to CRAN, the maintainer described the change in a [GitHub issue](https://github.com/SchlossLab/mikropml/issues/373) and then submitted a change to the mikropml maintainers (as a pull request). That discussion can be found [here](https://github.com/SchlossLab/mikropml/pull/374) and allowed enough time for all parties to avoid any issues. 
+
+## Coverage results
+
+![](assets/coverage-badge.svg){fig-alt="Coverage badge"}
+
+These numbers come from running segue's tests with [covr](https://covr.r-lib.org/) `r cov$versions[["covr"]]` on segue `r cov$versions[["segue"]]`, `r cov$ref_type` `r cov$ref` (commit `r commit`, `r commit_date`), using R `r cov$versions[["R"]]`.
+
+Overall, the tests run **`r pct(cov$percent, 1)`** of segue's lines of R code.
+
+### By file
+
+```{r}
+#| label: by-file
+#| echo: false
+by_file <- cov$summary[order(cov$summary$percent, cov$summary$file), ]
+
+badges <- sprintf(
+  '<img src="assets/coverage/%s.svg" alt="%s">',
+  tools::file_path_sans_ext(basename(by_file$file)),
+  pct(by_file$percent, 0)
+)
+urls <- file_url(by_file$file)
+files <- ifelse(
+  is.na(urls),
+  sprintf("<code>%s</code>", by_file$file),
+  sprintf('<a href="%s"><code>%s</code></a>', urls, by_file$file)
+)
+
+show_table(
+  data.frame(
+    File = files,
+    Lines = comma(by_file$lines),
+    Covered = comma(by_file$covered),
+    Coverage = badges
+  ),
+  align = c("l", "r", "r", "l")
+)
+```
+
+### Line by line
+
+Click a file to see which lines the tests run.
+
+```{r}
+#| label: report
+#| echo: false
+covr::report_html(cov$coverage)
+```
+
+### Update these numbers
+
+The coverage is computed when this site is built, not read from a coverage service. To compute it for a branch, tag, or commit of segue, run this from the root of the site:
+
+```bash
+Rscript _coverage/build.R           # main
+Rscript _coverage/build.R v0.1.0    # a tag, a commit SHA, or a branch
+```
+
+Then render this page again.
