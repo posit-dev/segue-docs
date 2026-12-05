@@ -33,7 +33,7 @@ Locally, results are cached in `_freeze/` (`freeze: auto`), so a page re-runs on
 The pages in `reference/` are written by [pkgsite](https://edgararuiz.github.io/pkgsite/) from segue's `.Rd` help files. Don't edit them by hand. The GitHub Actions workflow rebuilds them from the latest segue on every publish, so you only need to rebuild them locally to preview changes.
 
 ```r
-install.packages("pkgsite")
+pak::pak("edgararuiz/pkgsite")  # the site needs the development version
 ```
 
 Then, from this folder:
