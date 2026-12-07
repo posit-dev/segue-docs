@@ -14,9 +14,10 @@ install.packages(
 )
 ```
 
-Then, from this folder:
+Then, from this folder, build the reference pages and render the site:
 
 ```bash
+Rscript _pkgsite/build.R
 quarto render
 ```
 
@@ -30,7 +31,7 @@ Locally, results are cached in `_freeze/` (`freeze: auto`), so a page re-runs on
 
 ## Reference pages
 
-The pages in `reference/` are written by [pkgsite](https://edgararuiz.github.io/pkgsite/) from segue's `.Rd` help files. Don't edit them by hand. The GitHub Actions workflow rebuilds them from the latest segue on every publish, so you only need to rebuild them locally to preview changes.
+The pages in `reference/` are written by [pkgsite](https://edgararuiz.github.io/pkgsite/) from segue's `.Rd` help files. They are not committed (`reference/` is in `.gitignore`): the GitHub Actions workflow builds them from the latest segue on every run. Run `build.R` before a local render, or the reference pages will be missing and links to them will be broken.
 
 ```r
 pak::pak("edgararuiz/pkgsite")  # the site needs the development version
