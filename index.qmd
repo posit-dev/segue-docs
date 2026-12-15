@@ -2,7 +2,7 @@
 title: "segue"
 ---
 
-segue is an R package that is intended to help new R users coming to SAS, especially those in clinical statistics groups within the pharmaceutical industry. 
+segue is an R package that is intended to help new R users coming from SAS, especially those in clinical statistics groups within the pharmaceutical industry. 
 
 The idea is to give users a set of well-named, extensively documented functions that serve as SAS analogs. They are neither SAS-like nor base R-like; they generally follow conventions developed by the [tidyverse](https://tidyverse.org/) and [tidymodels](https://www.tmwr.org/) groups that focus on how humans interact with software. See the [**Design**](design.qmd)  page for more information on our philosophy. 
 
