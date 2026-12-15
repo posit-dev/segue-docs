@@ -57,7 +57,7 @@ jobs:
             any::knitr
             any::modeldata
             any::pak
-            any::pkgsite
+            github::edgararuiz/pkgsite
             any::rmarkdown
             any::scales
             any::tidyverse
