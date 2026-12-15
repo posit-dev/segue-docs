@@ -297,8 +297,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section><section id="arguments" class="level2"><h2 class="anchored" data-anchor-id="arguments">Arguments</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
+<col style="width: 23%">
+<col style="width: 76%">
 </colgroup>
 <thead><tr class="header">
 <th>Arguments</th>
@@ -319,26 +319,80 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td>data</td>
-<td>A single string with the data set name, or <code>NULL</code> to leave out data=. The default is the &amp;dsn placeholder. The data set must exist in SAS when you run the code, for example after you import <code>mtcars</code> from a CSV file.</td>
+<td>A single string with the data set name, or <code>NULL</code> to leave out <code>data=</code>. The default is the <code>&amp;dsn</code> placeholder. The data set must exist in SAS when you run the code, for example after you import <code>mtcars</code> from a CSV file.</td>
 </tr>
 <tr class="odd">
 <td>options</td>
-<td>A character or numeric vector of options for the <code>proc</code> line. Unnamed values are written as they are, and named values are written as <code>name=value</code>. For example, <code>c("n", "mean", alpha = 0.05)</code> gives n mean alpha=0.05.</td>
+<td>A character or numeric vector of options for the <code>proc</code> line. Unnamed values are written as they are, and named values are written as <code>name=value</code>. For example, <code>c("n", "mean", alpha = 0.05)</code> gives <code>n mean alpha=0.05</code>.</td>
 </tr>
 </tbody>
 </table></section><section id="details" class="level2"><h2 class="anchored" data-anchor-id="details">Details</h2>
 <p>Statements are written in this order, no matter the order you pass them:</p>
 <ol type="1">
-<li><p><code>class</code></p></li>
-<li><p>The main statement: <code>tables</code>, <code>var</code>, <code>model</code>, <code>time</code>, or <code>paired</code></p></li>
-<li><p>All other statements, in the order you pass them</p></li>
-<li><p><code>by</code>, <code>where</code>, <code>weight</code>, <code>freq</code>, and <code>id</code></p></li>
-<li><p><code>output</code></p></li>
+<li><code>class</code></li>
+<li>The main statement: <code>tables</code>, <code>var</code>, <code>model</code>, <code>time</code>, or <code>paired</code>
+</li>
+<li>All other statements, in the order you pass them</li>
+<li>
+<code>by</code>, <code>where</code>, <code>weight</code>, <code>freq</code>, and <code>id</code>
+</li>
+<li><code>output</code></li>
 </ol>
 <p>The code ends with <code>quit;</code> for the interactive procs (<code>anova</code>, <code>catmod</code>, <code>glm</code>, and <code>reg</code>), and with <code>run;</code> for all other procs.</p>
 </section><section id="default-statements" class="level2"><h2 class="anchored" data-anchor-id="default-statements">Default statements</h2>
-<p>If you leave out a statement that the proc needs, <code><a href="../reference/sas_proc.html">sas_proc()</a></code> adds it. Default statements use SAS macro variables, such as &amp;row, as placeholders for the variable names.</p>
-<p>Proc Default statements <code>freq</code> tables &amp;row<em>&amp;col <code>means</code>, <code>univariate</code> <code>var &amp;var</code> <code>ttest</code> <code>class &amp;group</code>, <code>var &amp;var</code> <code>reg</code> model &amp;outcome = &amp;x <code>glm</code> <code>class &amp;group</code>, model &amp;outcome = &amp;group <code>logistic</code> model &amp;outcome(event=‘1’) = &amp;x <code>mixed</code> <code>class &amp;trt &amp;subj</code>, model &amp;outcome = &amp;trt <code>lifetest</code> time &amp;time</em>&amp;censor(0) <code>phreg</code> model &amp;time*&amp;censor(0) = &amp;trt</p>
+<p>If you leave out a statement that the proc needs, <code><a href="../reference/sas_proc.html">sas_proc()</a></code> adds it. Default statements use SAS macro variables, such as <code>&amp;row</code>, as placeholders for the variable names.</p>
+<table class="caption-top table">
+<thead><tr class="header">
+<th style="text-align: left;">Proc</th>
+<th style="text-align: left;">Default statements</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>freq</code></td>
+<td style="text-align: left;"><code>tables &amp;row*&amp;col</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">
+<code>means</code>, <code>univariate</code>
+</td>
+<td style="text-align: left;"><code>var &amp;var</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ttest</code></td>
+<td style="text-align: left;">
+<code>class &amp;group</code>, <code>var &amp;var</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>reg</code></td>
+<td style="text-align: left;"><code>model &amp;outcome = &amp;x</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>glm</code></td>
+<td style="text-align: left;">
+<code>class &amp;group</code>, <code>model &amp;outcome = &amp;group</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>logistic</code></td>
+<td style="text-align: left;"><code>model &amp;outcome(event='1') = &amp;x</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>mixed</code></td>
+<td style="text-align: left;">
+<code>class &amp;trt &amp;subj</code>, <code>model &amp;outcome = &amp;trt</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lifetest</code></td>
+<td style="text-align: left;"><code>time &amp;time*&amp;censor(0)</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>phreg</code></td>
+<td style="text-align: left;"><code>model &amp;time*&amp;censor(0) = &amp;trt</code></td>
+</tr>
+</tbody>
+</table>
 <p>Other procs have no default statements. To leave out a default statement, set it to <code>NULL</code>, for example <code>class = NULL</code>.</p>
 </section><section id="value" class="level2"><h2 class="anchored" data-anchor-id="value">Value</h2>
 <p>An object of class <code>sas_proc</code>. Printing it shows the code with syntax colors. Use <code><a href="https://rdrr.io/r/base/character.html">as.character()</a></code> to get the code as plain text, for example to write it to a <code>.sas</code> file.</p>

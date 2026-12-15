@@ -286,8 +286,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section><section id="arguments" class="level2"><h2 class="anchored" data-anchor-id="arguments">Arguments</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
+<col style="width: 16%">
+<col style="width: 83%">
 </colgroup>
 <thead><tr class="header">
 <th>Arguments</th>
@@ -309,12 +309,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table></section><section id="details" class="level2"><h2 class="anchored" data-anchor-id="details">Details</h2>
 <p>SAS formats do not round with the <code>ROUND()</code> function, so <code><a href="../reference/sas_format.html">sas_format()</a></code> does not use <code><a href="../reference/sas_round.html">sas_round()</a></code>. With the default <code>DECIMALCONV=COMPATIBLE</code> system option, SAS:</p>
-<p>• Rounds <code>x * 10^digits</code> half away from zero. Values within a relative 1e-16 of a halfway point (about one unit in the last place) are treated as halfway, so <code>2.675</code> (stored as slightly less than 2.675) is shown as <code>2.68</code> with two decimal places.</p>
-<p>• Shows at most 15 significant digits. When more digits are needed, the number is first rounded to 15 significant digits and zeros are shown after them (<code>sas_format(123456789.123456, 10)</code> is <code>"123456789.1234560000"</code>).</p>
-<p>• Keeps the sign of negative numbers that round to zero, so <code>-0.4</code> is shown as <code>-0</code> and <code>-0.001</code> as <code>-0.00</code> with two decimal places.</p>
-<p>• Treats subnormal numbers (smaller than <code>.Machine$double.xmin</code>) as zero.</p>
+<ul>
+<li>Rounds <code>x * 10^digits</code> half away from zero. Values within a relative 1e-16 of a halfway point (about one unit in the last place) are treated as halfway, so <code>2.675</code> (stored as slightly less than 2.675) is shown as <code>2.68</code> with two decimal places.</li>
+<li>Shows at most 15 significant digits. When more digits are needed, the number is first rounded to 15 significant digits and zeros are shown after them (<code>sas_format(123456789.123456, 10)</code> is <code>"123456789.1234560000"</code>).</li>
+<li>Keeps the sign of negative numbers that round to zero, so <code>-0.4</code> is shown as <code>-0</code> and <code>-0.001</code> as <code>-0.00</code> with two decimal places.</li>
+<li>Treats subnormal numbers (smaller than <code>.Machine$double.xmin</code>) as zero.</li>
+</ul>
 <p>The tolerance is much smaller than the one used by <code>ROUND()</code>: <code>0.4999999999999982</code> is shown as <code>0</code>, but <code>sas_round(0.4999999999999982)</code> is 1. So <code>sas_format(x, digits)</code> can differ from <code>format(sas_round(x, digits), nsmall = digits)</code>.</p>
-<p>These results were compared with about 100,000 results of the SAS 32.d formats (SAS Viya, <code>V.04.00M0P060826</code>), including every value with up to four decimal places in a range around zero. They are identical except within a few units in the last place of a halfway point, where SAS’s tolerance varies from value to value, and when 15 or more digits are shown, where SAS’s digits are not consistent (<code>1/3</code> is shown as <code>0.333333333333330</code> with 15 decimal places).</p>
+<p>These results were compared with about 100,000 results of the SAS <code>32.d</code> formats (SAS Viya, <code>V.04.00M0P060826</code>), including every value with up to four decimal places in a range around zero. They are identical except within a few units in the last place of a halfway point, where SAS’s tolerance varies from value to value, and when 15 or more digits are shown, where SAS’s digits are not consistent (<code>1/3</code> is shown as <code>0.333333333333330</code> with 15 decimal places).</p>
 <p>With <code>DECIMALCONV=STDIEEE</code>, SAS formats the exact binary value instead (<code>2.675</code> is shown as <code>2.67</code>); <code><a href="../reference/sas_format.html">sas_format()</a></code> does not replicate that.</p>
 </section><section id="value" class="level2"><h2 class="anchored" data-anchor-id="value">Value</h2>
 <p>A character vector the same length as <code>x</code>. As with <code><a href="https://rdrr.io/r/base/format.html">format()</a></code>, the values share a common width and names are kept.</p>

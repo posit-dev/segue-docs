@@ -289,6 +289,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </section><section id="arguments" class="level2"><h2 class="anchored" data-anchor-id="arguments">Arguments</h2>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 29%">
+</colgroup>
 <thead><tr class="header">
 <th>Arguments</th>
 <th>Description</th>
@@ -309,20 +313,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/is_installed.html">is_installed</a></span><span class="op">(</span><span class="st">"modeldata"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/source.html">withAutoprint</a></span><span class="op">(</span><span class="op">{</span> <span class="co"># examplesIf</span></span>
-<span><span class="va">cog_ability</span> <span class="op">&lt;-</span> <span class="fu">modeldata</span><span class="fu">::</span><span class="va"><a href="https://modeldata.tidymodels.org/reference/ad_data.html">ad_data</a></span><span class="op">$</span><span class="va">Class</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html">str</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span>
-<span><span class="va">test_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bin_prop_test.html">bin_prop_test</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/translate.html">translate</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span> <span class="co"># examplesIf</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">cog_ability</span> <span class="op">&lt;-</span> <span class="fu">modeldata</span><span class="fu">::</span><span class="va"><a href="https://modeldata.tidymodels.org/reference/ad_data.html">ad_data</a></span><span class="op">$</span><span class="va">Class</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html">str</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span></code></pre></div>
 <button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&gt; cog_ability &lt;- modeldata::ad_data$Class
-&gt; str(cog_ability)
- Factor w/ 2 levels "Impaired","Control": 2 2 2 2 2 1 2 2 2 1 ...
-&gt; test_res &lt;- bin_prop_test(cog_ability)
-&gt; translate(test_res)</code></pre>
+<pre><code> Factor w/ 2 levels "Impaired","Control": 2 2 2 2 2 1 2 2 2 1 ...</code></pre>
+</div>
+<div class="code-copy-outer-scaffold">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">test_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bin_prop_test.html">bin_prop_test</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/translate.html">translate</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span></span></code></pre></div>
+<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>stats::binom.test(x = 91L, n = 333L, alternative = "two.sided", 

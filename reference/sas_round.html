@@ -286,8 +286,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section><section id="arguments" class="level2"><h2 class="anchored" data-anchor-id="arguments">Arguments</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
+<col style="width: 16%">
+<col style="width: 83%">
 </colgroup>
 <thead><tr class="header">
 <th>Arguments</th>
@@ -309,14 +309,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table></section><section id="details" class="level2"><h2 class="anchored" data-anchor-id="details">Details</h2>
 <p>R’s <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> and SAS’s <code>ROUND()</code> can give different answers for two reasons:</p>
-<p>• When a value is halfway between two multiples of <code>unit</code>, <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> returns the even multiple (e.g., <code>round(2.5)</code> is 2), while SAS returns the multiple farther from zero (3).</p>
-<p>• Many decimal values do not have an exact binary representation. For example, <code>1.005</code> is stored as slightly less than 1.005, so <code>round(1.005, 2)</code> is 1. SAS treats values that are within a small relative tolerance of the halfway point as being halfway (called “fuzzing”), so <code>ROUND(1.005, 0.01)</code> is 1.01.</p>
+<ul>
+<li>When a value is halfway between two multiples of <code>unit</code>, <code><a href="https://rdrr.io/r/base/Round.html">round()</a></code> returns the even multiple (e.g., <code>round(2.5)</code> is 2), while SAS returns the multiple farther from zero (3).</li>
+<li>Many decimal values do not have an exact binary representation. For example, <code>1.005</code> is stored as slightly less than 1.005, so <code>round(1.005, 2)</code> is 1. SAS treats values that are within a small relative tolerance of the halfway point as being halfway (called “fuzzing”), so <code>ROUND(1.005, 0.01)</code> is 1.01.</li>
+</ul>
 <p><code><a href="../reference/sas_round.html">sas_round()</a></code> follows the algorithm described in the SAS documentation:</p>
-<p>• <code>x / unit</code> is rounded half away from zero, after adding a tolerance of <code>min(1e-6, abs(x / unit) * 1e-12)</code> to its absolute value.</p>
-<p>• When <code>unit</code> is the reciprocal of an integer (e.g., 0.01 or 1/7), the rounded value of <code>x / unit</code> is divided by that integer so that the result matches the decimal value (<code>sas_round(0.33, 0.1)</code> is identical to <code>0.3</code>). As in SAS, <code>1 / unit</code> must be within 16 units in the last place of the integer.</p>
-<p>• When <code>unit</code> is not an integer but has at most four decimal places, the result is computed with integer arithmetic so that it also matches the decimal value.</p>
-<p>• Otherwise, the result is the rounded integer times <code>unit</code>. When that product is within a few units in the last place of a decimal with at most four decimal places, the decimal value is returned instead (<code>sas_round(0.0015, unit = 0.00015)</code> is identical to <code>0.0015</code>).</p>
-<p>• When <code>abs(x / unit)</code> is at least 2^52, <code>x</code> is returned unchanged.</p>
+<ul>
+<li>
+<code>x / unit</code> is rounded half away from zero, after adding a tolerance of <code>min(1e-6, abs(x / unit) * 1e-12)</code> to its absolute value.</li>
+<li>When <code>unit</code> is the reciprocal of an integer (e.g., 0.01 or 1/7), the rounded value of <code>x / unit</code> is divided by that integer so that the result matches the decimal value (<code>sas_round(0.33, 0.1)</code> is identical to <code>0.3</code>). As in SAS, <code>1 / unit</code> must be within 16 units in the last place of the integer.</li>
+<li>When <code>unit</code> is not an integer but has at most four decimal places, the result is computed with integer arithmetic so that it also matches the decimal value.</li>
+<li>Otherwise, the result is the rounded integer times <code>unit</code>. When that product is within a few units in the last place of a decimal with at most four decimal places, the decimal value is returned instead (<code>sas_round(0.0015, unit = 0.00015)</code> is identical to <code>0.0015</code>).</li>
+<li>When <code>abs(x / unit)</code> is at least 2^52, <code>x</code> is returned unchanged.</li>
+</ul>
 <p>Missing values are returned as missing.</p>
 <p>These results were compared with about 70,000 results of the SAS <code>ROUND()</code> function (SAS Viya, <code>V.04.00M0P060826</code>), including every value with up to three decimal places between -3 and 3, and every case in the package’s tests. They are identical except when <code>abs(x)</code> or <code>abs(x / unit)</code> is 1e15 or more. There, values have more than 15 significant digits and SAS is not exact either: for example, <code>ROUND(1000000000000000.5, 0.5)</code> is 1000000000000001, although the value is already a multiple of 0.5.</p>
 </section><section id="value" class="level2"><h2 class="anchored" data-anchor-id="value">Value</h2>

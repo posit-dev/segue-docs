@@ -93,6 +93,32 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script><style>html{ scroll-behavior: smooth; }</style>
+<script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 </head>
 <body class="nav-sidebar floating nav-fixed quarto-light">
 <a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -300,8 +326,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section><section id="arguments" class="level2"><h2 class="anchored" data-anchor-id="arguments">Arguments</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
+<col style="width: 18%">
+<col style="width: 81%">
 </colgroup>
 <thead><tr class="header">
 <th>Arguments</th>
@@ -318,7 +344,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td>method</td>
-<td>A single character string with possible values: • <code>"exact"</code>: An exact test via <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code>. • <code>"exact_sas"</code>: An exact test via <code>exact_binom_test_sas()</code> that emulates SAS’s Proc Freq results. • <code>"score"</code>: An asymptotic score test via <code><a href="https://rdrr.io/r/stats/prop.test.html">prop.test()</a></code>.</td>
+<td>
+<p>A single character string with possible values:</p>
+<ul>
+<li>
+<code>"exact"</code>: An exact test via <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code>.</li>
+<li>
+<code>"exact_sas"</code>: An exact test via <code>exact_binom_test_sas()</code> that emulates SAS’s <code>Proc Freq</code> results.</li>
+<li>
+<code>"score"</code>: An asymptotic score test via <code><a href="https://rdrr.io/r/stats/prop.test.html">prop.test()</a></code>.</li>
+</ul>
+</td>
 </tr>
 <tr class="even">
 <td>event_level</td>
@@ -326,7 +362,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td>null_value</td>
-<td>A single number in [0, 1] for the proportion under the null hypothesis.</td>
+<td>A single number in <code>[0, 1]</code> for the proportion under the null hypothesis.</td>
 </tr>
 <tr class="even">
 <td>alternative</td>
@@ -335,77 +371,197 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table></section><section id="details" class="level2"><h2 class="anchored" data-anchor-id="details">Details</h2>
 <p>This function performs one of several Frequentist hypothesis tests on a single Binomial proportion.</p>
-<p>‘<em>m</em>e_t_h_o_d = “<em>e</em>x_a_c_t”’:</p>
-<p>R<code>s</code>binom.test()` implements the exact test described in Section 1.4 of Agresti (2012). Once the data have been transformed into the number of events and the total number of non-missing values, the code using default argument values is</p>
-<p>binom.test(num_events, num_total, alternative = “two.sided”, p = 0.5)</p>
-<p>There is no corresponding Proc Freq code; there are several methodological differences between the exact test produced by SAS and <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code>. Using the terminology of Fay (2010):</p>
+<section id="method-exact" class="level3"><h3 class="anchored" data-anchor-id="method-exact"><code>method = "exact"</code></h3>
+<p>R’s <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code> implements the exact test described in Section 1.4 of Agresti (2012). Once the data have been transformed into the number of events and the total number of non-missing values, the code using default argument values is</p>
+<div class="code-copy-outer-scaffold">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/binom.test.html">binom.test</a></span><span class="op">(</span><span class="va">num_events</span>, <span class="va">num_total</span>, alternative <span class="op">=</span> <span class="st">"two.sided"</span>, p <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></code></pre></div>
+<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
+</div>
+<p>There is no corresponding <code>Proc Freq</code> code; there are several methodological differences between the exact test produced by SAS and <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code>. Using the terminology of Fay (2010):</p>
 <ol type="1">
-<li>One-sided p-values. Both use the same tail sums, P(X &lt;= x) and P(X &gt;= x).</li>
+<li>One-sided p-values. Both use the same tail sums, <span class="math inline">\(P(X \le x)\)</span> and <span class="math inline">\(P(X \ge x)\)</span>.</li>
 </ol>
-<p>• <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code> returns whichever tail you ask for.</p>
-<p>• Proc Freq keeps only the smaller tail, in variables <code>XPL_BIN</code> or <code>XPR_BIN</code>, and leaves the other variable missing.</p>
+<ul>
+<li>
+<code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code> returns whichever tail you ask for.</li>
+<li>
+<code>Proc Freq</code> keeps only the smaller tail, in variables <code>XPL_BIN</code> or <code>XPR_BIN</code>, and leaves the other variable missing.</li>
+</ul>
 <ol type="1">
 <li>Two-sided p-values.</li>
 </ol>
-<p>• <code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code> uses the “minlike” method (short for “minimum likelihood”): it adds the probabilities of every outcome no more likely than the observed one.</p>
-<p>• SAS uses the “central” method: twice the smaller tail, capped at 1. The two agree only when p_0 = 0.5, where the null distribution is symmetric.</p>
+<ul>
+<li>
+<code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code> uses the “minlike” method (short for “minimum likelihood”): it adds the probabilities of every outcome no more likely than the observed one.</li>
+<li>SAS uses the “central” method: twice the smaller tail, capped at 1. The two agree only when <span class="math inline">\(p_0 = 0.5\)</span>, where the null distribution is symmetric.</li>
+</ul>
 <ol type="1">
 <li>Numerical calculation (not a definition difference).</li>
 </ol>
-<p>• SAS`s right tail behaves as if it were computed as 1 - P(X &lt;= x - 1). That subtraction leaves an absolute error of about 1e-14.</p>
-<p>• R computes the upper tail directly.</p>
-<p>‘<em>m</em>e_t_h_o_d = “<em>e</em>x_a_c_t_<em>s</em>a_s”’:</p>
+<ul>
+<li>SAS’s right tail behaves as if it were computed as <span class="math inline">\(1 - P(X \le x - 1)\)</span>. That subtraction leaves an absolute error of about 1e-14.</li>
+<li>R computes the upper tail directly.</li>
+</ul></section><section id="method-exact_sas" class="level3"><h3 class="anchored" data-anchor-id="method-exact_sas"><code>method = "exact_sas"</code></h3>
 <p>This method mimics the results produced by:</p>
-<p>proc freq data={data set}; tables {analysis column} / binomial; exact binomial; run;</p>
-<p>In the terms of Fay (2010), Proc Freq uses the “central” method: twice the smaller tail, capped at 1. This is also called “doubling” or “TST” by Hirji (2006).</p>
-<p>• One-sided p-values: only the smaller of the two tails is reported. If the requested tail is the larger one, the p-value is <code>NA</code>, as it is missing in SAS.</p>
-<p>• Two-sided p-value: twice the smaller tail, capped at 1 (the “central” method).</p>
-<p>• The right tail is computed as 1 - P(X &lt;= x - 1), as SAS does, so very small right tails lose precision and can be exactly 0.</p>
-<p>The results agree with Proc Freq to about 1e-13 but are not identical to the last bit, because R and SAS use different algorithms for the binomial distribution function.</p>
-<p>The underlying R function for this method is [binom_test_sas()], which gives more details for the comparison to SAS.</p>
-<p>‘<em>m</em>e_t_h_o_d = “<em>s</em>c_o_r_e”’:</p>
+<pre><code>proc freq data={data set};
+  tables {analysis column} / binomial;
+  exact binomial;
+run;</code></pre>
+<p>In the terms of Fay (2010), <code>Proc Freq</code> uses the “central” method: twice the smaller tail, capped at 1. This is also called “doubling” or “TST” by Hirji (2006).</p>
+<ul>
+<li>One-sided p-values: only the smaller of the two tails is reported. If the requested tail is the larger one, the p-value is <code>NA</code>, as it is missing in SAS.</li>
+<li>Two-sided p-value: twice the smaller tail, capped at 1 (the “central” method).</li>
+<li>The right tail is computed as <span class="math inline">\(1 - P(X \le x - 1)\)</span>, as SAS does, so very small right tails lose precision and can be exactly 0.</li>
+</ul>
+<p>The results agree with <code>Proc Freq</code> to about 1e-13 but are not identical to the last bit, because R and SAS use different algorithms for the binomial distribution function.</p>
+<p>The underlying R function for this method is <code>[binom_test_sas()]</code>, which gives more details for the comparison to SAS.</p>
+</section><section id="method-score" class="level3"><h3 class="anchored" data-anchor-id="method-score"><code>method = "score"</code></h3>
 <p>The score test produces a Z statistic that uses the null value to compute the variance in the denominator. To compute a two-sided p-value, compare the square of the Z statistic to a chi-squared distribution with a single degree of freedom. For a one-sided test, use the Z statistic and compare it to the appropriate standard normal tail.</p>
-<p>This method`s defaults does not use a continuity correction (<em>for SAS compatibility</em>) and is is equivalent to</p>
-<p>prop.test(num_events, num_total, alternative = “two.sided”, p = 0.5, correct = FALSE)</p>
+<p>This method’s defaults does not use a continuity correction (<em>for SAS compatibility</em>) and is is equivalent to</p>
+<div class="code-copy-outer-scaffold">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/prop.test.html">prop.test</a></span><span class="op">(</span><span class="va">num_events</span>, <span class="va">num_total</span>, alternative <span class="op">=</span> <span class="st">"two.sided"</span>, p <span class="op">=</span> <span class="fl">0.5</span>, correct <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
+</div>
 <p>The equivalent SAS code is</p>
-<p>proc freq data={data set}; tables {analysis column} / binomial(cl=score); run;</p>
-<p>The SAS output data set has <code>Z_BIN</code> (the statistic), <code>P2_BIN</code> (two-sided p-value), <code>PL_BIN</code> (left-sided p-value) and <code>PR_BIN</code> (right-sided p-value). Proc Freq only reports one of the two one-sided p-values for each test: the one in the direction of the observed deviation. The other is missing.</p>
-<p>Sign of z <code>PL_BIN</code> (<code>less</code>) <code>PR_BIN</code> (<code>greater</code>) <code>P2_BIN</code> (<code>two.sided</code>) z &gt; 0 missing reported reported z &lt; 0 reported missing reported z = 0 reported (0.5) missing reported</p>
-<p>The reported one-sided p-value is always the smaller tail, so it is never above 0.5. The larger tail is never produced. In the results, 3,822 of 11,466 rows are missing a p-value. Each of them is a one-sided test that points away from the data. No two-sided test`s p-value is missing. Some examples:</p>
-<p>events total null p z alternative p_value 1 2 0.01 6.96 greater 1.6e-12 1 2 0.01 6.96 less missing 1 2 0.01 6.96 two.sided 3.3e-12 1 50 0.25 -3.76 greater missing 1 50 0.25 -3.76 less 8.6e-05 1 50 0.25 -3.76 two.sided 1.73e-04</p>
+<pre><code>proc freq data={data set};
+  tables {analysis column} / binomial(cl=score);
+run;</code></pre>
+<p>The SAS output data set has <code>Z_BIN</code> (the statistic), <code>P2_BIN</code> (two-sided p-value), <code>PL_BIN</code> (left-sided p-value) and <code>PR_BIN</code> (right-sided p-value). <code>Proc Freq</code> only reports one of the two one-sided p-values for each test: the one in the direction of the observed deviation. The other is missing.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Sign of z</th>
+<th style="text-align: left;">
+<code>PL_BIN</code> (<code>less</code>)</th>
+<th style="text-align: left;">
+<code>PR_BIN</code> (<code>greater</code>)</th>
+<th style="text-align: left;">
+<code>P2_BIN</code> (<code>two.sided</code>)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">z &gt; 0</td>
+<td style="text-align: left;">missing</td>
+<td style="text-align: left;">reported</td>
+<td style="text-align: left;">reported</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">z &lt; 0</td>
+<td style="text-align: left;">reported</td>
+<td style="text-align: left;">missing</td>
+<td style="text-align: left;">reported</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">z = 0</td>
+<td style="text-align: left;">reported (0.5)</td>
+<td style="text-align: left;">missing</td>
+<td style="text-align: left;">reported</td>
+</tr>
+</tbody>
+</table>
+<p>The reported one-sided p-value is always the smaller tail, so it is never above 0.5. The larger tail is never produced. In the results, 3,822 of 11,466 rows are missing a p-value. Each of them is a one-sided test that points away from the data. No two-sided test’s p-value is missing. Some examples:</p>
+<table class="caption-top table">
+<thead><tr class="header">
+<th style="text-align: left;">events</th>
+<th style="text-align: left;">total</th>
+<th style="text-align: left;">null p</th>
+<th style="text-align: left;">z</th>
+<th style="text-align: left;">alternative</th>
+<th style="text-align: left;">p_value</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">0.01</td>
+<td style="text-align: left;">6.96</td>
+<td style="text-align: left;">greater</td>
+<td style="text-align: left;">1.6e-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">0.01</td>
+<td style="text-align: left;">6.96</td>
+<td style="text-align: left;">less</td>
+<td style="text-align: left;">missing</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">0.01</td>
+<td style="text-align: left;">6.96</td>
+<td style="text-align: left;">two.sided</td>
+<td style="text-align: left;">3.3e-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">50</td>
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">-3.76</td>
+<td style="text-align: left;">greater</td>
+<td style="text-align: left;">missing</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">50</td>
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">-3.76</td>
+<td style="text-align: left;">less</td>
+<td style="text-align: left;">8.6e-05</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">50</td>
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">-3.76</td>
+<td style="text-align: left;">two.sided</td>
+<td style="text-align: left;">1.73e-04</td>
+</tr>
+</tbody>
+</table>
 <p>To assess the level of equivalence, each was tested at three null values (0.01, 0.25, 0.5) and three alternatives, which gives 11,466 tests per language. SAS has no value for 3,822 one-sided tests. The comparison drops those, leaving 7,644 tests: 3,822 two-sided, 2,897 greater and 925 lesser. R has no missing p-values.</p>
 <p>The two methods showed good concordance, with absolute differences ranging from -1.2e-15 to 8.3e-16.</p>
-</section><section id="value" class="level2"><h2 class="anchored" data-anchor-id="value">Value</h2>
+</section></section><section id="value" class="level2"><h2 class="anchored" data-anchor-id="value">Value</h2>
 <p>An object with classes <code>"bin_prop_test"</code> and <code>"segue_object"</code> with elements</p>
-<p>• <code>code</code>: contains code in R and SAS for <code><a href="../reference/translate.html">translate()</a></code>.</p>
-<p>• <code>results</code>: the results,</p>
-<p>• <code>data_characteristics</code>: characteristics of the data.</p>
-<p>• <code>options</code>: records options that were used by the function.</p>
-</section><section id="examples" class="level2"><h2 class="anchored" data-anchor-id="examples">Examples</h2>
+<ul>
+<li>
+<code>code</code>: contains code in R and SAS for <code><a href="../reference/translate.html">translate()</a></code>.</li>
+<li>
+<code>results</code>: the results,</li>
+<li>
+<code>data_characteristics</code>: characteristics of the data.</li>
+<li>
+<code>options</code>: records options that were used by the function.</li>
+</ul></section><section id="examples" class="level2"><h2 class="anchored" data-anchor-id="examples">Examples</h2>
 <div class="cell">
 <div class="code-copy-outer-scaffold">
-<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/is_installed.html">is_installed</a></span><span class="op">(</span><span class="st">"modeldata"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/source.html">withAutoprint</a></span><span class="op">(</span><span class="op">{</span> <span class="co"># examplesIf</span></span>
-<span><span class="va">cog_ability</span> <span class="op">&lt;-</span> <span class="fu">modeldata</span><span class="fu">::</span><span class="va"><a href="https://modeldata.tidymodels.org/reference/ad_data.html">ad_data</a></span><span class="op">$</span><span class="va">Class</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html">str</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span>
-<span><span class="va">test_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bin_prop_test.html">bin_prop_test</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span>
-<span><span class="va">test_res</span></span>
-<span></span>
-<span><span class="co"># Can be tidied to obtain a tibble of results:</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span> <span class="co"># examplesIf</span></span></code></pre></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cog_ability</span> <span class="op">&lt;-</span> <span class="fu">modeldata</span><span class="fu">::</span><span class="va"><a href="https://modeldata.tidymodels.org/reference/ad_data.html">ad_data</a></span><span class="op">$</span><span class="va">Class</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html">str</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span></code></pre></div>
 <button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&gt; cog_ability &lt;- modeldata::ad_data$Class
-&gt; str(cog_ability)
- Factor w/ 2 levels "Impaired","Control": 2 2 2 2 2 1 2 2 2 1 ...
-&gt; test_res &lt;- bin_prop_test(cog_ability)
-&gt; test_res</code></pre>
+<pre><code> Factor w/ 2 levels "Impaired","Control": 2 2 2 2 2 1 2 2 2 1 ...</code></pre>
+</div>
+<div class="code-copy-outer-scaffold">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">test_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bin_prop_test.html">bin_prop_test</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span>
+<span><span class="va">test_res</span></span>
+<span></span>
+<span><span class="co"># Can be tidied to obtain a tibble of results:</span></span>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span></span></code></pre></div>
+<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&gt; tidy(test_res)
-# A tibble: 1 × 8
+<pre><code># A tibble: 1 × 8
   estimate statistic  p.value parameter conf.low conf.high method    alternative
      &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;     &lt;chr&gt;      
 1    0.273        91 5.86e-17       333    0.226     0.325 Exact bi… two.sided  </code></pre>
@@ -415,7 +571,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code><a href="https://rdrr.io/r/stats/binom.test.html">binom.test()</a></code>, <code><a href="https://rdrr.io/r/stats/prop.test.html">prop.test()</a></code>, <code><a href="https://broom.tidymodels.org/reference/tidy.htest.html">broom::tidy.htest()</a></code></p>
 </section><section id="references" class="level2"><h2 class="anchored" data-anchor-id="references">References</h2>
 <p>Agresti, A. 2013. <em>Categorical Data Analysis</em>. John Wiley and Sons Inc., Hoboken.</p>
-<p>Fay, M. 2010. “Two-Sided Exact Tests and Matching Confidence Intervals for Discrete Data.” <em>The R Journal</em> 2 (1): 53–58. .</p>
+<p>Fay, M. 2010. “Two-Sided Exact Tests and Matching Confidence Intervals for Discrete Data.” <em>The R Journal</em> 2 (1): 53–58. <a href="https://doi.org/10.32614/RJ-2010-008">doi:10.32614/RJ-2010-008</a>.</p>
 <p>Hirji, K. 2006. <em>Exact Analysis of Discrete Data</em>. Chapman and Hall/CRC.</p>
 <p>CAMIS Working Group page on the Binomial Test: <a href="https://psiaims.github.io/CAMIS/Comp/r-sas_binomial_test.html" class="uri">https://psiaims.github.io/CAMIS/Comp/r-sas_binomial_test.html</a></p>
 
